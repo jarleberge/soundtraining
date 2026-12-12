@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lydtrening</title>
+<meta name="claude:search" content="Lydtrening er en enkel app for å øve på å tåle lyder man ikke liker. Man legger til egne lydklipp, spiller dem av på et valgt nivå med gjentak, myk start, bakgrunnsstøy og gradvis økning, og gir hver økt en ubehagsscore fra 0 til 10. Mobilvennlig oppsett med et dypt petrolblått spillerfelt, stor rund avspillingsknapp og korallrød stopp; ligner en eksponeringstrener eller lydspiller med treningslogg.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lydtrening">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1517);--ink:light-dark(#122022,#e6eeec);--mut:light-dark(#5b6c6b,#9db0ad);--line:light-dark(#dfe8e6,#223438);--soft:light-dark(#eef4f2,#152428);--band:light-dark(#0f4c5c,#0e3440);--on:light-dark(#0f4c5c,#3a9cb0);--acc:#ff6b4a;--accd:#d9482a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1}
+.mut{color:var(--mut)}.sm{font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:#fff;padding:18px 0 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;font-weight:700}
+.pill{font-size:14px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap}
+.pill.on{background:var(--acc)}
+.player{display:flex;align-items:center;gap:22px;margin:24px 0 20px}
+.orb{position:relative;flex:none;width:148px;height:148px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;transition:background .2s}
+.orb .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.orb .trk{fill:none;stroke:rgba(255,255,255,.18);stroke-width:6}
+.orb #ring{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s}
+.orb .ico{width:50px;height:50px;fill:#fff}
+.orb.on{background:var(--acc)}.orb.on #ring{stroke:#fff}
+.lbl{margin:0 0 6px;font-size:14px;opacity:.75}
+.now h2{font-size:clamp(26px,6.5vw,40px);font-weight:700;overflow-wrap:anywhere}
+.now p{margin:8px 0 0;opacity:.8}
+.lvl{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center}
+.step{height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:26px;line-height:1}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
+.lvlrow{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-top:4px}
+.lvlrow b{font-size:22px}
+.tip{font-size:14px;opacity:.75;margin:14px 0 0}
+@media(max-width:400px){.orb{width:120px;height:120px}.player{gap:16px}}
+</style>
+<header class="band">
+  <div class="wrap">
+    <div class="top"><h1>Lydtrening</h1><span id="pill" class="pill">Klar</span></div>
+    <div class="player">
+      <button id="orb" class="orb" aria-label="Spill av">
+        <svg class="ring" viewBox="0 0 148 148" aria-hidden="true"><circle class="trk" cx="74" cy="74" r="68"/><circle id="ring" cx="74" cy="74" r="68" stroke-dasharray="427.26" stroke-dashoffset="341.8"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="icoP" d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <div class="now">
+        <p class="lbl">Valgt lyd</p>
+        <h2 id="nowName">Klokketikk</h2>
+        <p id="nowMeta">0:06 · eksempel</p>
+      </div>
+    </div>
+    <div class="lvl">
+      <button id="dn" class="step" aria-label="Lavere">−</button>
+      <input id="lvl" type="range" min="0" max="100" step="0.5" value="20" aria-label="Nivå">
+      <button id="up" class="step" aria-label="Høyere">+</button>
+    </div>
+    <div class="lvlrow"><span>Nivå <b id="lvlOut">20</b> av 100</span><span id="lvlNote" style="opacity:.75"></span></div>
+    <p class="tip">Start lavt og øk litt når det føles greit. Trykk på sirkelen eller Esc for å stoppe med en gang.</p>
+  </div>
+</header>
+
+<style>
+section{padding:26px 0 4px}
+h3{font-size:22px;font-weight:700;margin-bottom:6px}
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.rh b{font-weight:600;display:block}.rh small{color:var(--mut);font-size:14px}
+.sub{margin-top:8px;display:grid;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:42px;padding:0 15px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
+.sw{width:58px;height:34px;border-radius:99px;border:0;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw[aria-checked=true]{background:var(--on)}.sw[aria-checked=true]::after{transform:translateX(24px)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center}
+.sl output{text-align:right;font-weight:600}
+</style>
+<main class="wrap">
+<section aria-labelledby="hSet">
+  <h3 id="hSet">Avspilling</h3>
+  <div class="row">
+    <div class="rh"><div><b>Gjenta lyden</b><small>Spiller om igjen til du stopper</small></div><button class="sw" role="switch" data-k="loop" aria-label="Gjenta lyden"></button></div>
+    <div class="sub" id="subLoop"><span class="sm mut">Pause mellom hver gang</span>
+      <div class="seg" data-k="gap"><button data-v="0">Ingen</button><button data-v="1">1 s</button><button data-v="3">3 s</button><button data-v="10">10 s</button></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rh"><div><b>Myk start</b><small>Lyden glir inn i stedet for å starte brått</small></div></div>
+    <div class="seg" data-k="fade"><button data-v="0">Av</button><button data-v="0.3">0,3 s</button><button data-v="1">1 s</button><button data-v="3">3 s</button></div>
+  </div>
+  <div class="row">
+    <div class="rh"><div><b>Bakgrunnsstøy</b><small>Demper lyden med jevn susing under</small></div></div>
+    <div class="seg" data-k="noise"><button data-v="off">Av</button><button data-v="pink">Rosa støy</button><button data-v="brown">Brun støy</button></div>
+    <div class="sub" id="subNoise"><div class="sl"><input id="nLvl" type="range" min="0" max="100" step="1" aria-label="Styrke på bakgrunnsstøy"><output id="nOut"></output></div></div>
+  </div>
+  <div class="row">
+    <div class="rh"><div><b>Gradvis økning</b><small>Nivået stiger sakte mens lyden spiller</small></div><button class="sw" role="switch" data-k="ramp" aria-label="Gradvis økning"></button></div>
+    <div class="sub" id="subRamp">
+      <span class="sm mut">Opp til nivå</span>
+      <div class="sl"><input id="rTo" type="range" min="1" max="100" step="1" aria-label="Opp til nivå"><output id="rOut"></output></div>
+      <span class="sm mut">I løpet av</span>
+      <div class="seg" data-k="rampMin"><button data-v="1">1 min</button><button data-v="3">3 min</button><button data-v="5">5 min</button><button data-v="10">10 min</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.pick{flex:1;text-align:left;background:none;border:0;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.nm{font-weight:600;font-size:18px;overflow-wrap:anywhere}
+li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:2px}
+.mt{color:var(--mut);font-size:15px;text-align:right}
+.last{color:var(--mut);font-size:14px}
+.hist{display:flex;align-items:flex-end;gap:3px;height:22px;justify-content:flex-end}
+.hist i{width:6px;border-radius:2px;background:var(--on)}
+.more{width:48px;flex:none;background:none;border:0;color:var(--mut);display:grid;place-items:center}
+.more svg{width:22px;height:22px;fill:currentColor}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.warn{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin:8px 0}
+.empty{padding:20px 0;color:var(--mut)}
+</style>
+<section aria-labelledby="hList">
+  <h3 id="hList">Mine lyder</h3>
+  <p id="store" class="warn" hidden>Lagring er ikke tilgjengelig her, så lydene forsvinner når du lukker siden.</p>
+  <ul id="list" class="list"></ul>
+  <p class="note">Lydene og loggen lagres bare i denne nettleseren på denne enheten. På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
+</section>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.bar .in2{max-width:684px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{min-height:52px;border-radius:14px;border:0;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;cursor:pointer;text-align:center}
+.btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+.btn.p{background:var(--acc);color:#fff}.btn.s{background:var(--soft);color:var(--ink)}.btn.rec{background:var(--accd);color:#fff}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.card{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.card p{margin:8px 0}.card ol{padding-left:22px;margin:10px 0}.card li{margin:6px 0}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.chips button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:17px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.acts .btn{flex:1 1 140px}
+.inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);margin-top:10px}
+</style>
+<div class="bar"><div class="in2">
+  <button id="rec" class="btn p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="recT">Ta opp</span></button>
+  <label class="btn s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Legg til lydfil<input id="file" type="file" accept="audio/*" multiple></label>
+</div></div>
+
+<div id="sheet" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h3 id="shT"></h3><div id="shB"></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmtL=v=>String(Math.round(v*2)/2).replace('.',',');
+const DEF={level:20,loop:true,gap:1,fade:1,noise:'off',noiseLevel:35,ramp:false,rampTo:50,rampMin:3,cur:'s-klokke',hidden:[]};
+const S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('lydtrening.v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('lydtrening.v1',JSON.stringify(S))}catch(e){}};
+const SAMPLES=[{id:'s-klokke',name:'Klokketikk',dur:6,sample:true},{id:'s-taster',name:'Tastaturklikk',dur:5,sample:true}];
+let sounds=[],logs=[],memOnly=false;
+const C=427.26;
+
+/* ---------- lagring ---------- */
+let dbp=null;
+const idb=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('lydtrening',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('sounds',{keyPath:'id'});d.createObjectStore('logs',{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(st,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(st,mode);const r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+const put=rec=>memOnly?Promise.resolve():tx('sounds','readwrite',s=>s.put(rec)).catch(()=>{});
+
+/* ---------- lyd ---------- */
+let ctx=null,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,rampTimer=null,sess=null;
+const bufs=new Map(),noiseBufs={};
+const gain=l=>l<=0?0:Math.pow(10,(l-100)*0.6/20);
+function ac(){
+  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(ctx.destination);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(ctx.destination)}
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  return ctx;
+}
+function decode(blob){return blob.arrayBuffer().then(ab=>new Promise((res,rej)=>{const p=ac().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))}
+function synth(id){
+  const c=ac(),sr=c.sampleRate,dur=id==='s-klokke'?6:5,n=Math.floor(sr*dur),b=c.createBuffer(1,n,sr),d=b.getChannelData(0);
+  const click=(t,amp,f,len)=>{const i0=Math.floor(t*sr),L=Math.floor(len*sr);for(let i=0;i<L&&i0+i<n;i++){const e=Math.exp(-i/(L/5));d[i0+i]+=amp*e*(0.6*Math.sin(2*Math.PI*f*i/sr)+0.4*(Math.random()*2-1))}};
+  if(id==='s-klokke'){for(let t=0.1,k=0;t<dur;t+=0.5,k++)click(t,k%2?0.5:0.7,k%2?2600:3200,0.03)}
+  else{let t=0.15;while(t<dur-0.1){click(t,0.3+Math.random()*0.5,1800+Math.random()*1500,0.012);t+=Math.random()<0.1?0.4+Math.random()*0.5:0.07+Math.random()*0.17}}
+  return b;
+}
+async function getBuf(it){
+  if(bufs.has(it.id))return bufs.get(it.id);
+  const b=it.sample?synth(it.id):await decode(it.blob);
+  bufs.set(it.id,b);return b;
+}
+function noiseBuf(type){
+  if(noiseBufs[type])return noiseBufs[type];
+  const c=ac(),sr=c.sampleRate,n=sr*6,L=Math.floor(sr*0.3),b=c.createBuffer(2,n,sr);
+  for(let ch=0;ch<2;ch++){
+    const tmp=new Float32Array(n+L);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+    for(let i=0;i<n+L;i++){const w=Math.random()*2-1;
+      if(type==='pink'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;tmp[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}
+      else{last=(last+.02*w)/1.02;tmp[i]=last*3.5}}
+    for(let i=0;i<L;i++){const k=i/L;tmp[i]=tmp[i]*k+tmp[n+i]*(1-k)}
+    b.getChannelData(ch).set(tmp.subarray(0,n));
+  }
+  return noiseBufs[type]=b;
+}
+function startNoise(){
+  if(!playing||S.noise==='off')return;
+  const t=ctx.currentTime;noiseSrc=ctx.createBufferSource();noiseSrc.buffer=noiseBuf(S.noise);noiseSrc.loop=true;noiseSrc.connect(noiseG);
+  noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(gain(S.noiseLevel),t+Math.max(.3,S.fade));
+  noiseSrc.start();
+}
+function stopNoise(){const n=noiseSrc;noiseSrc=null;if(!n)return;const t=ctx.currentTime;noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(noiseG.gain.value,t);noiseG.gain.linearRampToValueAtTime(0,t+.15);setTimeout(()=>{try{n.stop()}catch(e){}},200)}
+function playOnce(buf){
+  src=ctx.createBufferSource();src.buffer=buf;src.connect(trigG);
+  src.onended=()=>{if(!playing)return;if(S.loop){loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},S.gap*1000)}else stop(false)};
+  src.start();
+}
+async function start(){
+  const it=cur();if(!it)return;
+  ac();
+  let buf;
+  try{buf=await getBuf(it)}catch(e){sheet('Kunne ikke spille av',`<p>Denne lydfilen kunne ikke leses. Prøv å legge den til på nytt, gjerne som MP3 eller M4A.</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);return}
+  if(playing)return;
+  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),max:S.level};
+  const t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(gain(S.level),t+Math.max(.02,S.fade));
+  playOnce(buf);startNoise();
+  if(S.ramp)startRamp();
+  ui();
+}
+function stop(rate=true){
+  if(!playing)return;
+  playing=false;clearTimeout(loopTimer);clearInterval(rampTimer);rampTimer=null;
+  const t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+.12);
+  const s=src;src=null;if(s){s.onended=null;setTimeout(()=>{try{s.stop()}catch(e){}},160)}
+  stopNoise();ui();
+  const secs=(Date.now()-sess.t0)/1000;
+  if(rate&&secs>=3)askRating(sess,secs);
+}
+function startRamp(){
+  clearInterval(rampTimer);
+  const from=S.level,to=Math.max(S.rampTo,from),t0=Date.now(),ms=S.rampMin*60000;
+  if(to<=from){rampTimer=null;return}
+  rampTimer=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/ms);setLevel(from+(to-from)*k,true);if(k>=1){clearInterval(rampTimer);rampTimer=null;ui()}},250);
+}
+function setLevel(v,fromRamp){
+  v=Math.max(0,Math.min(100,Math.round(v*2)/2));
+  if(!fromRamp&&rampTimer){clearInterval(rampTimer);rampTimer=null}
+  S.level=v;save();
+  if(playing){trigG.gain.setTargetAtTime(gain(v),ctx.currentTime,.05);sess.max=Math.max(sess.max,v)}
+  ui();
+}
+
+/* ---------- visning ---------- */
+const items=()=>[...sounds,...SAMPLES.filter(x=>!S.hidden.includes(x.id))];
+const cur=()=>{const a=items();return a.find(x=>x.id===S.cur)||a[0]||null};
+function ui(){
+  const it=cur();
+  $('#nowName').textContent=it?it.name:'Ingen lyd valgt';
+  $('#nowMeta').textContent=it?fmt(it.dur)+(it.sample?' · eksempel':''):'Ta opp eller legg til en lyd nedenfor';
+  $('#lvl').value=S.level;$('#lvlOut').textContent=fmtL(S.level);
+  $('#ring').setAttribute('stroke-dashoffset',(C*(1-S.level/100)).toFixed(1));
+  const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Spill av');
+  $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
+  const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
+  p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?(rampTimer?'Øker mot '+S.rampTo:'Spiller'):'Klar';
+  $('#lvlNote').textContent=playing&&sess&&sess.max>S.level?'Høyeste i økta: '+fmtL(sess.max):'';
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
+  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(S[g.dataset.k])===b.dataset.v))));
+  $('#subLoop').hidden=!S.loop;$('#subNoise').hidden=S.noise==='off';$('#subRamp').hidden=!S.ramp;
+  $('#nLvl').value=S.noiseLevel;$('#nOut').textContent=S.noiseLevel;$('#rTo').value=S.rampTo;$('#rOut').textContent=S.rampTo;
+}
+const dots='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+function render(){
+  const a=items(),c=cur();
+  if(!a.length){$('#list').innerHTML='<li class="empty">Ingen lyder ennå. Ta opp eller legg til en lydfil.</li>';ui();return}
+  $('#list').innerHTML=a.map(it=>{
+    const L=logs.filter(l=>l.soundId===it.id),last=L[L.length-1];
+    const hist=L.slice(-10).map(l=>`<i style="height:${Math.max(8,l.max)}%" title="Nivå ${fmtL(l.max)}"></i>`).join('');
+    const txt=last?`${L.length} ${L.length===1?'økt':'økter'} · sist nivå ${fmtL(last.max)}${last.rating!=null?' · ubehag '+last.rating+'/10':''}`:'Ikke trent ennå';
+    return `<li class="${c&&it.id===c.id?'on':''}"><button class="pick" data-id="${esc(it.id)}"><span class="nm">${esc(it.name)}</span><span class="mt">${fmt(it.dur)}${it.sample?' · eksempel':''}</span><span class="last">${esc(txt)}</span><span class="hist" aria-hidden="true">${hist}</span></button><button class="more" data-id="${esc(it.id)}" aria-label="Valg for ${esc(it.name)}">${dots}</button></li>`;
+  }).join('');
+  ui();
+}
+
+/* ---------- ark (dialog) ---------- */
+let sheetFn=null;
+function sheet(title,html,fn){$('#shT').textContent=title;$('#shB').innerHTML=html;sheetFn=fn||null;$('#sheet').hidden=false;const f=$('#shB').querySelector('input,button');if(f)f.focus()}
+function closeSheet(){$('#sheet').hidden=true;sheetFn=null;$('#shB').innerHTML=''}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-x]'))return closeSheet();if(sheetFn)sheetFn(e)});
+
+function askRating(s,secs){
+  const chips=Array.from({length:11},(_,i)=>`<button data-r="${i}">${i}</button>`).join('');
+  sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · høyeste nivå ${fmtL(s.max)} · ${fmt(secs)}</p><div class="chips">${chips}</div><p class="sm mut">0 = helt greit, 10 = uutholdelig</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
+    const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
+    const l={soundId:s.id,t:Date.now(),max:s.max,secs:Math.round(secs),rating:b.dataset.r!=null?+b.dataset.r:null,noise:S.noise};
+    logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
+    closeSheet();render();
+  });
+}
+function moreSheet(id){
+  const it=items().find(x=>x.id===id);if(!it)return;
+  sheet(it.name,`<div class="acts">${it.sample?'':'<button class="btn s" data-a="ren">Gi nytt navn</button>'}<button class="btn s" data-a="del">Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    const a=e.target.closest('[data-a]');if(!a)return;
+    if(a.dataset.a==='ren')renameSheet(it);else delSheet(it);
+  });
+}
+function renameSheet(it){
+  sheet('Gi nytt navn',`<input class="inp" id="nmIn" maxlength="60" aria-label="Navn"><div class="acts"><button class="btn p" data-ok>Lagre</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    if(!e.target.closest('[data-ok]'))return;
+    const v=$('#nmIn').value.trim();if(v){it.name=v;put(it)}closeSheet();render();
+  });
+  $('#nmIn').value=it.name;$('#nmIn').select();
+}
+function delSheet(it){
+  sheet('Slette lyden?',`<p>«${esc(it.name)}» blir fjernet fra listen. Dette kan ikke angres.</p><div class="acts"><button class="btn p" data-ok>Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    if(!e.target.closest('[data-ok]'))return;
+    const c=cur();if(playing&&c&&c.id===it.id)stop(false);
+    if(it.sample)S.hidden.push(it.id);
+    else{sounds=sounds.filter(x=>x.id!==it.id);if(!memOnly)tx('sounds','readwrite',s=>s.delete(it.id)).catch(()=>{})}
+    bufs.delete(it.id);if(S.cur===it.id){const n=items()[0];S.cur=n?n.id:''}
+    save();closeSheet();render();
+  });
+}
+function helpSheet(){
+  sheet('Opptak er ikke tilgjengelig her',`<p>Mikrofonen er sperret når appen kjører inne i Claude. Du kan likevel legge til egne lyder:</p><ol><li>Ta opp lyden i Taleopptak (iPhone) eller en annen opptaksapp.</li><li>Trykk Del og velg Arkiver i Filer.</li><li>Trykk «Legg til lydfil» her og velg opptaket.</li></ol><div class="acts"><button class="btn s" data-x>Skjønner</button></div>`);
+}
+
+/* ---------- legge til lyder ---------- */
+async function addSound(blob,name){
+  let b;try{b=await decode(blob)}catch(e){sheet('Kunne ikke lese filen',`<p>«${esc(name)}» ser ikke ut til å være en lydfil som kan spilles av her. MP3, M4A og WAV fungerer best.</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);return}
+  const rec={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,blob,type:blob.type,dur:b.duration,created:Date.now()};
+  bufs.set(rec.id,b);sounds.unshift(rec);
+  if(!playing)S.cur=rec.id;
+  save();await put(rec);render();
+}
+$('#file').addEventListener('change',async e=>{
+  ac();const fs=[...e.target.files];e.target.value='';
+  for(const f of fs)await addSound(f,(f.name||'Lyd').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Lyd');
+});
+let recSt=null,recTick=null;
+async function rec(){
+  if(recSt){recSt.mr.stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return helpSheet();
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return helpSheet()}
+  stop(false);
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  const mr=new MediaRecorder(stream,mt?{mimeType:mt}:{}),chunks=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=()=>{
+    stream.getTracks().forEach(t=>t.stop());clearInterval(recTick);recSt=null;
+    $('#rec').className='btn p';$('#recT').textContent='Ta opp';ui();
+    const blob=new Blob(chunks,{type:mr.mimeType||mt||'audio/webm'});
+    const d=new Date(),def='Opptak '+d.getDate()+'.'+(d.getMonth()+1)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    sheet('Lagre opptaket',`<p class="mut">Gi lyden et navn du kjenner igjen.</p><input class="inp" id="nmIn" maxlength="60" aria-label="Navn"><div class="acts"><button class="btn p" data-ok>Lagre</button><button class="btn s" data-x>Forkast</button></div>`,e=>{
+      if(!e.target.closest('[data-ok]'))return;const v=$('#nmIn').value.trim()||def;closeSheet();addSound(blob,v);
+    });
+    $('#nmIn').value=def;$('#nmIn').select();
+  };
+  mr.start();recSt={mr,t0:Date.now()};
+  $('#rec').className='btn rec';
+  recTick=setInterval(()=>{$('#recT').textContent='Stopp · '+fmt((Date.now()-recSt.t0)/1000);ui()},500);
+  $('#recT').textContent='Stopp · 0:00';ui();
+}
+$('#rec').addEventListener('click',rec);
+
+/* ---------- kontroller ---------- */
+$('#orb').addEventListener('click',()=>{if(playing)stop();else start()});
+$('#lvl').addEventListener('input',e=>setLevel(+e.target.value));
+$('#dn').addEventListener('click',()=>setLevel(S.level-(S.level<=10?0.5:1)));
+$('#up').addEventListener('click',()=>setLevel(S.level+(S.level<10?0.5:1)));
+$('#nLvl').addEventListener('input',e=>{S.noiseLevel=+e.target.value;save();if(playing&&noiseSrc)noiseG.gain.setTargetAtTime(gain(S.noiseLevel),ctx.currentTime,.05);ui()});
+$('#rTo').addEventListener('input',e=>{S.rampTo=+e.target.value;save();if(playing&&S.ramp)startRamp();ui()});
+document.querySelector('main').addEventListener('click',e=>{
+  const sw=e.target.closest('.sw');
+  if(sw){const k=sw.dataset.k;S[k]=!S[k];save();if(k==='ramp'&&playing){if(S.ramp)startRamp();else{clearInterval(rampTimer);rampTimer=null}}ui();return}
+  const sb=e.target.closest('.seg button');
+  if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;S[k]=k==='noise'?v:+v;save();
+    if(k==='noise'&&playing){stopNoise();startNoise()}
+    if(k==='rampMin'&&playing&&S.ramp)startRamp();
+    ui();return}
+  const pk=e.target.closest('.pick');
+  if(pk){const id=pk.dataset.id;if(id===S.cur&&!playing){start();return}
+    const was=playing;if(was)stop(false);S.cur=id;save();render();if(was)start();return}
+  const mo=e.target.closest('.more');if(mo)moreSheet(mo.dataset.id);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('#sheet').hidden)closeSheet();else stop();return}
+  if(e.key===' '&&!e.target.closest('input,button,label')&&$('#sheet').hidden){e.preventDefault();if(playing)stop();else start()}
+});
+
+/* ---------- oppstart ---------- */
+render();
+(async()=>{
+  try{const [a,b]=await Promise.all([tx('sounds','readonly',s=>s.getAll()),tx('logs','readonly',s=>s.getAll())]);sounds=(a||[]).sort((x,y)=>y.created-x.created);logs=b||[]}
+  catch(e){memOnly=true;$('#store').hidden=false}
+  render();
+})();
+}
+</script>
+</body>
+</html>
