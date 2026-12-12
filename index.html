@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lydtrening</title>
-<meta name="claude:search" content="Lydtrening er en enkel app for å øve på å tåle lyder man ikke liker. Man legger til egne lydklipp, spiller dem av på et valgt nivå med gjentak, myk start, bakgrunnsstøy og gradvis økning, og gir hver økt en ubehagsscore fra 0 til 10. Mobilvennlig oppsett med et dypt petrolblått spillerfelt, stor rund avspillingsknapp og korallrød stopp; ligner en eksponeringstrener eller lydspiller med treningslogg.">
+<meta name="claude:search" content="Lydtrening er en enkel app for å øve på å tåle lyder man ikke liker. Man legger til egne lydklipp, spiller dem av på et valgt nivå med gjentak, myk start, bakgrunnsstøy og gradvis økning, og gir hver økt en ubehagsscore fra 0 til 10. Alt lagres lokalt på enheten, med sikkerhetskopi til én fil. Mobilvennlig oppsett med et dypt petrolblått spillerfelt, stor rund avspillingsknapp og korallrød stopp; ligner en eksponeringstrener eller lydspiller med treningslogg.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lydtrening">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,7 +138,15 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <h3 id="hList">Mine lyder</h3>
   <p id="store" class="warn" hidden>Lagring er ikke tilgjengelig her, så lydene forsvinner når du lukker siden.</p>
   <ul id="list" class="list"></ul>
-  <p class="note">Lydene og loggen lagres bare i denne nettleseren på denne enheten. På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
+  <p class="note">På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
+</section>
+
+<section aria-labelledby="hStore">
+  <h3 id="hStore">Lagring</h3>
+  <p class="note" style="margin-top:0">Alle lyder og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
+  <p id="stInfo" class="note"></p>
+  <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file" accept="application/json,.json"></label></div>
+  <p class="note">Sikkerhetskopien er én fil med alle egne lyder og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
 </section>
 </main>
 
@@ -347,8 +355,54 @@ async function addSound(blob,name){
   const rec={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,blob,type:blob.type,dur:b.duration,created:Date.now()};
   bufs.set(rec.id,b);sounds.unshift(rec);
   if(!playing)S.cur=rec.id;
-  save();await put(rec);render();
+  save();await put(rec);render();persist();
 }
+
+/* ---------- lokal lagring, sikkerhetskopi ---------- */
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+async function storeInfo(){
+  const n=sounds.length,mb=sounds.reduce((a,s)=>a+((s.blob&&s.blob.size)||0),0)/1048576;
+  let t=`${n} ${n===1?'egen lyd':'egne lyder'} lagret her (${mb.toFixed(1).replace('.',',')} MB).`;
+  try{if(navigator.storage&&navigator.storage.persisted){t+=(await navigator.storage.persisted())?' Nettleseren har lovet å ikke slette dem.':' Nettleseren kan rydde bort data hvis telefonen går tom for plass, så ta gjerne en sikkerhetskopi.'}}catch(e){}
+  if(memOnly)t='Lagring er ikke tilgjengelig her.';
+  $('#stInfo').textContent=t;
+}
+async function persist(){
+  try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
+  storeInfo();
+}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
+const okSheet=(t,p)=>sheet(t,`<p>${p}</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);
+async function exportAll(){
+  if(inFrame)return okSheet('Sikkerhetskopi er ikke tilgjengelig her','Nedlasting er sperret når appen kjører inne i Claude. Åpne appen fra sin egen nettadresse for å ta sikkerhetskopi.');
+  if(!sounds.length&&!logs.length)return okSheet('Ingenting å kopiere','Du har ingen egne lyder eller logg ennå.');
+  const data={app:'lydtrening',v:1,saved:new Date().toISOString(),logs:logs.map(({id,...l})=>l),
+    sounds:await Promise.all(sounds.map(async s=>({id:s.id,name:s.name,type:s.type||s.blob.type,dur:s.dur,created:s.created,data:await b64(s.blob)})))};
+  const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='lydtrening-'+day+'.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+}
+async function importAll(file){
+  let data;try{data=JSON.parse(await file.text());if(!data||data.app!=='lydtrening')throw 0}catch(e){return okSheet('Kunne ikke lese filen','Dette ser ikke ut som en sikkerhetskopi fra Lydtrening.')}
+  let added=0;
+  for(const s of data.sounds||[]){
+    if(!s||sounds.some(x=>x.id===String(s.id)))continue;
+    const bin=atob(s.data||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const rec={id:String(s.id),name:String(s.name||'Lyd'),blob:new Blob([u],{type:String(s.type||'')}),type:String(s.type||''),dur:+s.dur||0,created:+s.created||Date.now()};
+    sounds.push(rec);await put(rec);added++;
+  }
+  const have=new Set(logs.map(l=>l.soundId+'|'+l.t));
+  for(const l of data.logs||[]){
+    if(!l||have.has(l.soundId+'|'+l.t))continue;
+    const n={soundId:String(l.soundId),t:+l.t||0,max:+l.max||0,secs:+l.secs||0,rating:l.rating==null?null:+l.rating,noise:String(l.noise||'off')};
+    logs.push(n);if(!memOnly)await tx('logs','readwrite',st=>st.add(n)).catch(()=>{});
+  }
+  logs.sort((a,b)=>a.t-b.t);sounds.sort((x,y)=>y.created-x.created);
+  render();persist();
+  okSheet('Gjenopprettet',`${added} ${added===1?'lyd':'lyder'} lagt til. Lyder du allerede hadde, ble ikke kopiert på nytt.`);
+}
+$('#exp').addEventListener('click',exportAll);
+$('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)});
 $('#file').addEventListener('change',async e=>{
   ac();const fs=[...e.target.files];e.target.value='';
   for(const f of fs)await addSound(f,(f.name||'Lyd').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Lyd');
@@ -409,7 +463,7 @@ render();
 (async()=>{
   try{const [a,b]=await Promise.all([tx('sounds','readonly',s=>s.getAll()),tx('logs','readonly',s=>s.getAll())]);sounds=(a||[]).sort((x,y)=>y.created-x.created);logs=b||[]}
   catch(e){memOnly=true;$('#store').hidden=false}
-  render();
+  render();persist();
 })();
 }
 </script>
