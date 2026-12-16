@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lydtrening</title>
-<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. En treningstrapp viser alle 50 nivåer som et rutenett, og etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil.">
+<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. En treningstrapp viser alle 80 nivåer, fra et halvt sekund til 30 sekunder, som et rutenett, og etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lydtrening">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,10 +67,10 @@ h1{font-size:20px;font-weight:700}
     </div>
     <div class="ctl">
       <div class="box main"><p class="lbl">Nivå</p><div class="pv"><button class="mini" id="lDn" aria-label="Lavere nivå">−</button><b id="lvN">1</b><button class="mini" id="lUp" aria-label="Høyere nivå">+</button></div></div>
-      <div class="box"><p class="lbl">Varighet</p><div class="pv"><button class="mini" data-p="t" data-d="-1" aria-label="Kortere">−</button><b id="pT">30 s</b><button class="mini" data-p="t" data-d="1" aria-label="Lenger">+</button></div></div>
+      <div class="box"><p class="lbl">Varighet</p><div class="pv"><button class="mini" data-p="t" data-d="-1" aria-label="Kortere">−</button><b id="pT">0,5 s</b><button class="mini" data-p="t" data-d="1" aria-label="Lenger">+</button></div></div>
       <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">10</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
     </div>
-    <p class="eq" id="eq">Nivå 1 = 30 s på volum 10.</p>
+    <p class="eq" id="eq">Nivå 1 = 0,5 sekunder på volum 10.</p>
   </div>
 </header>
 
@@ -78,10 +78,10 @@ h1{font-size:20px;font-weight:700}
 section{padding:26px 0 4px}
 h3{font-size:22px;font-weight:700;margin-bottom:6px}
 .lead{margin:0 0 14px;color:var(--mut);font-size:15px}
-.lad{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:4px;align-items:center}
+.lad{display:grid;grid-template-columns:46px repeat(8,minmax(0,1fr));gap:3px;align-items:center}
 .lad .ax{font-size:13px;color:var(--mut);text-align:center}
 .lad .ax.y{text-align:left;white-space:nowrap}
-.lad button{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--soft);font-size:12px;color:var(--mut);padding:0}
+.lad button{height:30px;border-radius:6px;border:1px solid var(--line);background:var(--soft);font-size:11px;color:var(--mut);padding:0}
 .lad button.done{background:var(--on);border-color:var(--on);color:#fff}
 .lad button.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:14px}
 .lad .arrow{grid-column:2/-1;font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
@@ -92,7 +92,7 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
 <main class="wrap">
 <section aria-labelledby="hLad">
   <h3 id="hLad">Treningstrappen</h3>
-  <p class="lead">Hver rad er ett volum. Du går mot høyre ved å høre lenger. Når du klarer 5 minutter, går du opp ett volum og starter på 30 sekunder igjen. Trykk på en rute for å hoppe dit.</p>
+  <p class="lead">Hver rad er ett volum. Du går mot høyre ved å høre lenger. Tiden går fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går du opp ett volum og starter på et halvt sekund igjen. Trykk på en rute for å hoppe dit.</p>
   <div class="lad" id="lad" aria-label="Alle nivåer"></div>
   <div class="rules">
     <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
@@ -117,12 +117,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 <section aria-labelledby="hSet">
   <h3 id="hSet">Avspilling</h3>
   <div class="row">
-    <div class="rh"><div><b>Pause mellom hver gang</b><small>Lyden gjentas til tiden er ute</small></div></div>
+    <div class="rh"><div><b>Pause mellom hver gang</b><small>Er lyden kortere enn økta, gjentas den til tiden er ute</small></div></div>
     <div class="seg" data-k="gap"><button data-v="0">Ingen</button><button data-v="1">1 s</button><button data-v="3">3 s</button><button data-v="10">10 s</button></div>
   </div>
   <div class="row">
-    <div class="rh"><div><b>Myk start</b><small>Lyden glir inn i stedet for å starte brått</small></div></div>
-    <div class="seg" data-k="fade"><button data-v="0">Av</button><button data-v="0.3">0,3 s</button><button data-v="1">1 s</button><button data-v="3">3 s</button></div>
+    <div class="rh"><div><b>Myk start</b><small>Lyden glir inn i stedet for å starte brått, aldri over en tredjedel av økta</small></div></div>
+    <div class="seg" data-k="fade"><button data-v="0">Av</button><button data-v="0.1">0,1 s</button><button data-v="0.3">0,3 s</button><button data-v="1">1 s</button></div>
   </div>
   <div class="row">
     <div class="rh"><div><b>Bakgrunnsstøy</b><small>Demper lyden med jevn susing under</small></div></div>
@@ -194,15 +194,18 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- nivåmodell: nivå = varighet × volum ---------- */
-const VOLS=[10,20,30,40,50,60,70,80,90,100],TIMES=[30,60,120,180,300],NT=TIMES.length,MAXL=VOLS.length*NT;
+const VOLS=[10,20,30,40,50,60,70,80,90,100],TIMES=[0.5,1,2,3,5,10,20,30],NT=TIMES.length,MAXL=VOLS.length*NT;
 const vi=l=>Math.floor((l-1)/NT),ti=l=>(l-1)%NT,lvOf=(v,t)=>v*NT+t+1;
-const tL=s=>s<60?s+' s':(s/60)+' min';
-const tLong=s=>s<60?s+' sekunder':s===60?'1 minutt':(s/60)+' minutter';
+const num=x=>String(Math.round(x*10)/10).replace('.',',');
+const tL=s=>s<60?num(s)+' s':(s/60)+' min';
+const tLong=s=>s===1?'1 sekund':s<60?num(s)+' sekunder':s===60?'1 minutt':(s/60)+' minutter';
+const fmtS=s=>s<10?num(Math.max(0,s))+' s':fmt(s);
 
-const DEF={gap:1,fade:1,noise:'off',noiseLevel:35,cur:'s-klokke',hidden:[],lv:{}};
+const DEF={gap:1,fade:0.1,noise:'off',noiseLevel:35,cur:'s-klokke',hidden:[],lv:{}};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('lydtrening.v1')||'{}'))}catch(e){}
 if(!S.lv||typeof S.lv!=='object')S.lv={};
+if(S.scale!==2){for(const k of Object.keys(S.lv))S.lv[k]=Math.floor(((+S.lv[k]||1)-1)/5)*TIMES.length+1;S.scale=2}
 const save=()=>{try{localStorage.setItem('lydtrening.v1',JSON.stringify(S))}catch(e){}};
 const SAMPLES=[{id:'s-klokke',name:'Klokketikk',dur:6,sample:true},{id:'s-taster',name:'Tastaturklikk',dur:5,sample:true}];
 let sounds=[],logs=[],memOnly=false;
@@ -215,7 +218,7 @@ const tx=async(st,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{
 const put=rec=>memOnly?Promise.resolve():tx('sounds','readwrite',s=>s.put(rec)).catch(()=>{});
 
 /* ---------- lyd ---------- */
-let ctx=null,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,sess=null;
+let ctx=null,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,endTimer=null,sess=null;
 const bufs=new Map(),noiseBufs={};
 const gain=v=>v<=0?0:Math.pow(10,(v-100)*0.6/20);
 function ac(){
@@ -252,14 +255,14 @@ function noiseBuf(type){
 function startNoise(){
   if(!playing||S.noise==='off')return;
   const t=ctx.currentTime;noiseSrc=ctx.createBufferSource();noiseSrc.buffer=noiseBuf(S.noise);noiseSrc.loop=true;noiseSrc.connect(noiseG);
-  noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(gain(S.noiseLevel),t+Math.max(.3,S.fade));
+  noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(gain(S.noiseLevel),t+.3);
   noiseSrc.start();
 }
 function stopNoise(f=.15){const n=noiseSrc;noiseSrc=null;if(!n)return;const t=ctx.currentTime;noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(noiseG.gain.value,t);noiseG.gain.linearRampToValueAtTime(0,t+f);setTimeout(()=>{try{n.stop()}catch(e){}},f*1000+60)}
-function playOnce(buf){
+function playOnce(buf,at){
   src=ctx.createBufferSource();src.buffer=buf;src.connect(trigG);
   src.onended=()=>{if(!playing)return;loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},S.gap*1000)};
-  src.start();
+  src.start(at||0);
 }
 async function start(){
   const it=cur();if(!it)return;
@@ -269,20 +272,23 @@ async function start(){
   if(playing)return;
   const l=lvl(it);
   playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:VOLS[vi(l)],target:TIMES[ti(l)]};
-  const t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(gain(sess.vol),t+Math.max(.02,S.fade));
-  playOnce(buf);startNoise();
-  tick=setInterval(()=>{if((Date.now()-sess.t0)/1000>=sess.target)stop(true,true);else ui()},250);
+  const T=sess.target,fi=Math.max(.01,Math.min(S.fade,T*.3)),fo=Math.max(.02,Math.min(1.5,T*.2)),t=ctx.currentTime+.02,g=gain(sess.vol);
+  trigG.gain.cancelScheduledValues(0);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(g,t+fi);
+  trigG.gain.setValueAtTime(g,t+T-fo);trigG.gain.linearRampToValueAtTime(0,t+T);
+  sess.t0=Date.now()+20;playOnce(buf,t);startNoise();
+  endTimer=setTimeout(()=>stop(true,true),T*1000+60);
+  tick=setInterval(ui,100);
   ui();
 }
 function stop(rate=true,done=false){
   if(!playing)return;
-  playing=false;clearTimeout(loopTimer);clearInterval(tick);
-  const f=done?1.5:.12,t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+f);
+  playing=false;clearTimeout(loopTimer);clearTimeout(endTimer);clearInterval(tick);
+  const f=done?.05:.12,t=ctx.currentTime;if(!done){trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+f)}
   const s=src;src=null;if(s){s.onended=null;setTimeout(()=>{try{s.stop()}catch(e){}},f*1000+60)}
-  stopNoise(f);
-  const secs=Math.min(sess.target,(Date.now()-sess.t0)/1000);
+  stopNoise(done?.6:f);
+  const secs=done?sess.target:Math.max(0,Math.min(sess.target,(Date.now()-sess.t0)/1000));
   ui();
-  if(rate&&secs>=3)askRating(sess,secs,done);
+  if(rate&&(done||secs>=1))askRating(sess,secs,done);
 }
 
 /* ---------- visning ---------- */
@@ -294,7 +300,7 @@ function ui(){
   const it=cur(),l=lvl(it),v=vi(l),t=ti(l);
   $('#nowName').textContent=it?it.name:'Ingen lyd valgt';
   let meta;
-  if(playing){const el=(Date.now()-sess.t0)/1000;meta=fmt(sess.target-el)+' igjen · volum '+sess.vol;$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.min(1,el/sess.target))).toFixed(1))}
+  if(playing){const el=(Date.now()-sess.t0)/1000;meta=fmtS(sess.target-Math.max(0,el))+' igjen · volum '+sess.vol;$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
   else{meta=it?'Trykk på sirkelen for å starte økta'+(it.sample?' · eksempellyd':''):'Ta opp eller legg til en lyd nedenfor';$('#ring').setAttribute('stroke-dashoffset',C)}
   $('#nowMeta').textContent=meta;
   const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Start økt');
@@ -302,7 +308,7 @@ function ui(){
   const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
   p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?'Økt pågår':'Klar';
   $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
-  $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, 30 sekunder.`:'Dette er toppen av trappen.');
+  $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er toppen av trappen.');
   const off=playing||!it;
   $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
   document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
@@ -311,7 +317,7 @@ function ui(){
   $('#subNoise').hidden=S.noise==='off';$('#nLvl').value=S.noiseLevel;$('#nOut').textContent=S.noiseLevel;
 }
 function buildLadder(){
-  let h='<span></span>'+TIMES.map(s=>`<span class="ax">${tL(s)}</span>`).join('');
+  let h='<span class="ax y">sek</span>'+TIMES.map(s=>`<span class="ax">${num(s)}</span>`).join('');
   for(let v=VOLS.length-1;v>=0;v--)h+=`<span class="ax y">Vol ${VOLS[v]}</span>`+TIMES.map((_,t)=>{const n=lvOf(v,t);return `<button data-l="${n}" aria-label="Nivå ${n}: ${tL(TIMES[t])} på volum ${VOLS[v]}">${n}</button>`}).join('');
   h+='<span></span><span class="arrow"><span>Kortere</span><span>Lenger tid →</span></span>';
   $('#lad').innerHTML=h;
@@ -322,7 +328,7 @@ function render(){
   if(!a.length){$('#list').innerHTML='<li class="empty">Ingen lyder ennå. Ta opp eller legg til en lydfil.</li>';ui();return}
   $('#list').innerHTML=a.map(it=>{
     const L=logs.filter(l=>l.soundId===it.id),last=L[L.length-1];
-    const hist=L.slice(-10).map(l=>{const h=l.level?l.level/MAXL*100:(l.max||0);return `<i style="height:${Math.max(8,h).toFixed(0)}%"></i>`}).join('');
+    const hist=L.slice(-10).map(l=>{const h=l.scale===2?l.level/MAXL*100:l.level?l.level/50*100:(l.max||0);return `<i style="height:${Math.max(8,h).toFixed(0)}%"></i>`}).join('');
     const txt=last?`${L.length} ${L.length===1?'økt':'økter'}${last.rating!=null?' · sist ubehag '+last.rating+'/10':''}`:'Ikke trent ennå';
     return `<li class="${c&&it.id===c.id?'on':''}"><button class="pick" data-id="${esc(it.id)}"><span class="nm">${esc(it.name)}</span><span class="mt">Nivå ${lvl(it)}${it.sample?' · eksempel':''}</span><span class="last">${esc(txt)}</span><span class="hist" aria-hidden="true">${hist}</span></button><button class="more" data-id="${esc(it.id)}" aria-label="Valg for ${esc(it.name)}">${dots}</button></li>`;
   }).join('');
@@ -340,11 +346,11 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.clos
 
 function askRating(s,secs,done){
   const chips=Array.from({length:11},(_,i)=>`<button data-r="${i}">${i}</button>`).join('');
-  const how=done?`Du fullførte nivå ${s.level}: ${tLong(s.target)} på volum ${s.vol}.`:`Du stoppet etter ${fmt(secs)} av ${fmt(s.target)} på nivå ${s.level}.`;
+  const how=done?`Du fullførte nivå ${s.level}: ${tLong(s.target)} på volum ${s.vol}.`:`Du stoppet etter ${fmtS(secs)} av ${tLong(s.target)} på nivå ${s.level}.`;
   sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · ${how}</p><div class="chips">${chips}</div><p class="sm mut">0–4: ${done?'ett nivå opp':'samme nivå igjen'} · 5–6: samme nivå · 7–10: ett nivå ned</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
     const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
     const r=b.dataset.r!=null?+b.dataset.r:null;
-    const l={soundId:s.id,t:Date.now(),level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise};
+    const l={soundId:s.id,t:Date.now(),scale:2,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise};
     logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
     const step=r==null?0:r>=7?-1:(r<=4&&done)?1:0;
     const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
