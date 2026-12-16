@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lydtrening</title>
-<meta name="claude:search" content="Lydtrening er en enkel app for å øve på å tåle lyder man ikke liker. Man legger til egne lydklipp, spiller dem av på et valgt nivå med gjentak, myk start, bakgrunnsstøy og gradvis økning, og gir hver økt en ubehagsscore fra 0 til 10. Alt lagres lokalt på enheten, med sikkerhetskopi til én fil. Mobilvennlig oppsett med et dypt petrolblått spillerfelt, stor rund avspillingsknapp og korallrød stopp; ligner en eksponeringstrener eller lydspiller med treningslogg.">
+<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. En treningstrapp viser alle 50 nivåer som et rutenett, og etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lydtrening">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +16,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .wrap{max-width:720px;margin:0 auto;padding:0 18px}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.35;cursor:default}
 button:focus-visible,input:focus-visible,.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 h1,h2,h3{margin:0;line-height:1.1}
 .mut{color:var(--mut)}.sm{font-size:14px}
@@ -26,56 +27,82 @@ h1,h2,h3{margin:0;line-height:1.1}
 <body>
 
 <style>
-.band{background:var(--band);color:#fff;padding:18px 0 24px}
+.band{background:var(--band);color:#fff;padding:18px 0 22px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:20px;font-weight:700}
 .pill{font-size:14px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap}
 .pill.on{background:var(--acc)}
-.player{display:flex;align-items:center;gap:22px;margin:24px 0 20px}
-.orb{position:relative;flex:none;width:148px;height:148px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;transition:background .2s}
+.player{display:flex;align-items:center;gap:22px;margin:22px 0 20px}
+.orb{position:relative;flex:none;width:140px;height:140px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;transition:background .2s}
 .orb .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .orb .trk{fill:none;stroke:rgba(255,255,255,.18);stroke-width:6}
-.orb #ring{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s}
-.orb .ico{width:50px;height:50px;fill:#fff}
-.orb.on{background:var(--acc)}.orb.on #ring{stroke:#fff}
-.lbl{margin:0 0 6px;font-size:14px;opacity:.75}
-.now h2{font-size:clamp(26px,6.5vw,40px);font-weight:700;overflow-wrap:anywhere}
-.now p{margin:8px 0 0;opacity:.8}
-.lvl{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center}
-.step{height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:26px;line-height:1}
-input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
-.lvlrow{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-top:4px}
-.lvlrow b{font-size:22px}
-.tip{font-size:14px;opacity:.75;margin:14px 0 0}
-@media(max-width:400px){.orb{width:120px;height:120px}.player{gap:16px}}
+.orb #ring{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.orb .ico{width:48px;height:48px;fill:#fff}
+.orb.on{background:var(--acc)}
+.lbl{margin:0;font-size:14px;opacity:.75}
+.now h2{font-size:clamp(26px,6.5vw,40px);font-weight:700;overflow-wrap:anywhere;margin-top:4px}
+.now p{margin:8px 0 0;opacity:.85}
+.ctl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.box{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 10px 12px;text-align:center}
+.box.main{background:rgba(255,255,255,.18)}
+.pv{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}
+.pv b{font-size:20px;white-space:nowrap}.main .pv b{font-size:30px}
+.mini{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1}
+.eq{font-size:14px;opacity:.8;margin:12px 0 0}
+@media(max-width:420px){.orb{width:118px;height:118px}.player{gap:16px}.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.box.main{grid-column:1/-1}.box.main .pv{justify-content:center;gap:28px}}
 </style>
 <header class="band">
   <div class="wrap">
     <div class="top"><h1>Lydtrening</h1><span id="pill" class="pill">Klar</span></div>
     <div class="player">
-      <button id="orb" class="orb" aria-label="Spill av">
-        <svg class="ring" viewBox="0 0 148 148" aria-hidden="true"><circle class="trk" cx="74" cy="74" r="68"/><circle id="ring" cx="74" cy="74" r="68" stroke-dasharray="427.26" stroke-dashoffset="341.8"/></svg>
+      <button id="orb" class="orb" aria-label="Start økt">
+        <svg class="ring" viewBox="0 0 148 148" aria-hidden="true"><circle class="trk" cx="74" cy="74" r="68"/><circle id="ring" cx="74" cy="74" r="68" stroke-dasharray="427.26" stroke-dashoffset="427.26"/></svg>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="icoP" d="M8 5.5v13l10.5-6.5z"/></svg>
       </button>
       <div class="now">
         <p class="lbl">Valgt lyd</p>
         <h2 id="nowName">Klokketikk</h2>
-        <p id="nowMeta">0:06 · eksempel</p>
+        <p id="nowMeta">Trykk på sirkelen for å starte økta</p>
       </div>
     </div>
-    <div class="lvl">
-      <button id="dn" class="step" aria-label="Lavere">−</button>
-      <input id="lvl" type="range" min="0" max="100" step="0.5" value="20" aria-label="Nivå">
-      <button id="up" class="step" aria-label="Høyere">+</button>
+    <div class="ctl">
+      <div class="box main"><p class="lbl">Nivå</p><div class="pv"><button class="mini" id="lDn" aria-label="Lavere nivå">−</button><b id="lvN">1</b><button class="mini" id="lUp" aria-label="Høyere nivå">+</button></div></div>
+      <div class="box"><p class="lbl">Varighet</p><div class="pv"><button class="mini" data-p="t" data-d="-1" aria-label="Kortere">−</button><b id="pT">30 s</b><button class="mini" data-p="t" data-d="1" aria-label="Lenger">+</button></div></div>
+      <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">10</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
     </div>
-    <div class="lvlrow"><span>Nivå <b id="lvlOut">20</b> av 100</span><span id="lvlNote" style="opacity:.75"></span></div>
-    <p class="tip">Start lavt og øk litt når det føles greit. Trykk på sirkelen eller Esc for å stoppe med en gang.</p>
+    <p class="eq" id="eq">Nivå 1 = 30 s på volum 10.</p>
   </div>
 </header>
 
 <style>
 section{padding:26px 0 4px}
 h3{font-size:22px;font-weight:700;margin-bottom:6px}
+.lead{margin:0 0 14px;color:var(--mut);font-size:15px}
+.lad{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:4px;align-items:center}
+.lad .ax{font-size:13px;color:var(--mut);text-align:center}
+.lad .ax.y{text-align:left;white-space:nowrap}
+.lad button{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--soft);font-size:12px;color:var(--mut);padding:0}
+.lad button.done{background:var(--on);border-color:var(--on);color:#fff}
+.lad button.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.lad .arrow{grid-column:2/-1;font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
+.rules div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.rules b{display:block;font-size:16px}
+</style>
+<main class="wrap">
+<section aria-labelledby="hLad">
+  <h3 id="hLad">Treningstrappen</h3>
+  <p class="lead">Hver rad er ett volum. Du går mot høyre ved å høre lenger. Når du klarer 5 minutter, går du opp ett volum og starter på 30 sekunder igjen. Trykk på en rute for å hoppe dit.</p>
+  <div class="lad" id="lad" aria-label="Alle nivåer"></div>
+  <div class="rules">
+    <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
+    <div><b>5–6</b>Krevende: samme nivå igjen</div>
+    <div><b>7–10</b>For mye: ett nivå ned</div>
+  </div>
+  <p class="sm mut" style="margin:8px 0 0">Etter hver økt gir du en score for ubehag, og nivået for neste gang settes ut fra den.</p>
+</section>
+
+<style>
 .row{padding:12px 0;border-bottom:1px solid var(--line)}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
 .rh b{font-weight:600;display:block}.rh small{color:var(--mut);font-size:14px}
@@ -83,20 +110,15 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:42px;padding:0 15px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
 .seg button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
-.sw{width:58px;height:34px;border-radius:99px;border:0;background:var(--line);position:relative;flex:none}
-.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.sw[aria-checked=true]{background:var(--on)}.sw[aria-checked=true]::after{transform:translateX(24px)}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center}
 .sl output{text-align:right;font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
 </style>
-<main class="wrap">
 <section aria-labelledby="hSet">
   <h3 id="hSet">Avspilling</h3>
   <div class="row">
-    <div class="rh"><div><b>Gjenta lyden</b><small>Spiller om igjen til du stopper</small></div><button class="sw" role="switch" data-k="loop" aria-label="Gjenta lyden"></button></div>
-    <div class="sub" id="subLoop"><span class="sm mut">Pause mellom hver gang</span>
-      <div class="seg" data-k="gap"><button data-v="0">Ingen</button><button data-v="1">1 s</button><button data-v="3">3 s</button><button data-v="10">10 s</button></div>
-    </div>
+    <div class="rh"><div><b>Pause mellom hver gang</b><small>Lyden gjentas til tiden er ute</small></div></div>
+    <div class="seg" data-k="gap"><button data-v="0">Ingen</button><button data-v="1">1 s</button><button data-v="3">3 s</button><button data-v="10">10 s</button></div>
   </div>
   <div class="row">
     <div class="rh"><div><b>Myk start</b><small>Lyden glir inn i stedet for å starte brått</small></div></div>
@@ -107,15 +129,6 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
     <div class="seg" data-k="noise"><button data-v="off">Av</button><button data-v="pink">Rosa støy</button><button data-v="brown">Brun støy</button></div>
     <div class="sub" id="subNoise"><div class="sl"><input id="nLvl" type="range" min="0" max="100" step="1" aria-label="Styrke på bakgrunnsstøy"><output id="nOut"></output></div></div>
   </div>
-  <div class="row">
-    <div class="rh"><div><b>Gradvis økning</b><small>Nivået stiger sakte mens lyden spiller</small></div><button class="sw" role="switch" data-k="ramp" aria-label="Gradvis økning"></button></div>
-    <div class="sub" id="subRamp">
-      <span class="sm mut">Opp til nivå</span>
-      <div class="sl"><input id="rTo" type="range" min="1" max="100" step="1" aria-label="Opp til nivå"><output id="rOut"></output></div>
-      <span class="sm mut">I løpet av</span>
-      <div class="seg" data-k="rampMin"><button data-v="1">1 min</button><button data-v="3">3 min</button><button data-v="5">5 min</button><button data-v="10">10 min</button></div>
-    </div>
-  </div>
 </section>
 
 <style>
@@ -124,7 +137,7 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
 .pick{flex:1;text-align:left;background:none;border:0;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 .nm{font-weight:600;font-size:18px;overflow-wrap:anywhere}
 li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:2px}
-.mt{color:var(--mut);font-size:15px;text-align:right}
+.mt{color:var(--mut);font-size:15px;text-align:right;white-space:nowrap}
 .last{color:var(--mut);font-size:14px}
 .hist{display:flex;align-items:flex-end;gap:3px;height:22px;justify-content:flex-end}
 .hist i{width:6px;border-radius:2px;background:var(--on)}
@@ -136,6 +149,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
 </style>
 <section aria-labelledby="hList">
   <h3 id="hList">Mine lyder</h3>
+  <p class="lead">Hver lyd har sitt eget nivå.</p>
   <p id="store" class="warn" hidden>Lagring er ikke tilgjengelig her, så lydene forsvinner når du lukker siden.</p>
   <ul id="list" class="list"></ul>
   <p class="note">På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
@@ -143,17 +157,17 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
 
 <section aria-labelledby="hStore">
   <h3 id="hStore">Lagring</h3>
-  <p class="note" style="margin-top:0">Alle lyder og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
+  <p class="note" style="margin-top:0">Alle lyder, nivåer og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
   <p id="stInfo" class="note"></p>
   <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file" accept="application/json,.json"></label></div>
-  <p class="note">Sikkerhetskopien er én fil med alle egne lyder og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
+  <p class="note">Sikkerhetskopien er én fil med alle egne lyder, nivåer og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
 </section>
 </main>
 
 <style>
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:5}
 .bar .in2{max-width:684px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.btn{min-height:52px;border-radius:14px;border:0;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;cursor:pointer;text-align:center}
+.btn{position:relative;min-height:52px;border-radius:14px;border:0;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;cursor:pointer;text-align:center}
 .btn svg{width:20px;height:20px;fill:currentColor;flex:none}
 .btn.p{background:var(--acc);color:#fff}.btn.s{background:var(--soft);color:var(--ink)}.btn.rec{background:var(--accd);color:#fff}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
@@ -164,12 +178,13 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
 .chips button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:17px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.acts .btn{flex:1 1 140px}
 .inp{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);margin-top:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:8;max-width:calc(100% - 36px);text-align:center}
 </style>
 <div class="bar"><div class="in2">
   <button id="rec" class="btn p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="recT">Ta opp</span></button>
   <label class="btn s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Legg til lydfil<input id="file" type="file" accept="audio/*" multiple></label>
 </div></div>
-
+<div id="toast" class="toast" role="status" hidden></div>
 <div id="sheet" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h3 id="shT"></h3><div id="shB"></div></div></div>
 
 <script>
@@ -177,10 +192,17 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const fmtL=v=>String(Math.round(v*2)/2).replace('.',',');
-const DEF={level:20,loop:true,gap:1,fade:1,noise:'off',noiseLevel:35,ramp:false,rampTo:50,rampMin:3,cur:'s-klokke',hidden:[]};
+
+/* ---------- nivåmodell: nivå = varighet × volum ---------- */
+const VOLS=[10,20,30,40,50,60,70,80,90,100],TIMES=[30,60,120,180,300],NT=TIMES.length,MAXL=VOLS.length*NT;
+const vi=l=>Math.floor((l-1)/NT),ti=l=>(l-1)%NT,lvOf=(v,t)=>v*NT+t+1;
+const tL=s=>s<60?s+' s':(s/60)+' min';
+const tLong=s=>s<60?s+' sekunder':s===60?'1 minutt':(s/60)+' minutter';
+
+const DEF={gap:1,fade:1,noise:'off',noiseLevel:35,cur:'s-klokke',hidden:[],lv:{}};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('lydtrening.v1')||'{}'))}catch(e){}
+if(!S.lv||typeof S.lv!=='object')S.lv={};
 const save=()=>{try{localStorage.setItem('lydtrening.v1',JSON.stringify(S))}catch(e){}};
 const SAMPLES=[{id:'s-klokke',name:'Klokketikk',dur:6,sample:true},{id:'s-taster',name:'Tastaturklikk',dur:5,sample:true}];
 let sounds=[],logs=[],memOnly=false;
@@ -193,9 +215,9 @@ const tx=async(st,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{
 const put=rec=>memOnly?Promise.resolve():tx('sounds','readwrite',s=>s.put(rec)).catch(()=>{});
 
 /* ---------- lyd ---------- */
-let ctx=null,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,rampTimer=null,sess=null;
+let ctx=null,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,sess=null;
 const bufs=new Map(),noiseBufs={};
-const gain=l=>l<=0?0:Math.pow(10,(l-100)*0.6/20);
+const gain=v=>v<=0?0:Math.pow(10,(v-100)*0.6/20);
 function ac(){
   if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(ctx.destination);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(ctx.destination)}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
@@ -233,65 +255,66 @@ function startNoise(){
   noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(gain(S.noiseLevel),t+Math.max(.3,S.fade));
   noiseSrc.start();
 }
-function stopNoise(){const n=noiseSrc;noiseSrc=null;if(!n)return;const t=ctx.currentTime;noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(noiseG.gain.value,t);noiseG.gain.linearRampToValueAtTime(0,t+.15);setTimeout(()=>{try{n.stop()}catch(e){}},200)}
+function stopNoise(f=.15){const n=noiseSrc;noiseSrc=null;if(!n)return;const t=ctx.currentTime;noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(noiseG.gain.value,t);noiseG.gain.linearRampToValueAtTime(0,t+f);setTimeout(()=>{try{n.stop()}catch(e){}},f*1000+60)}
 function playOnce(buf){
   src=ctx.createBufferSource();src.buffer=buf;src.connect(trigG);
-  src.onended=()=>{if(!playing)return;if(S.loop){loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},S.gap*1000)}else stop(false)};
+  src.onended=()=>{if(!playing)return;loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},S.gap*1000)};
   src.start();
 }
 async function start(){
   const it=cur();if(!it)return;
   ac();
   let buf;
-  try{buf=await getBuf(it)}catch(e){sheet('Kunne ikke spille av',`<p>Denne lydfilen kunne ikke leses. Prøv å legge den til på nytt, gjerne som MP3 eller M4A.</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);return}
+  try{buf=await getBuf(it)}catch(e){okSheet('Kunne ikke spille av','Denne lydfilen kunne ikke leses. Prøv å legge den til på nytt, gjerne som MP3 eller M4A.');return}
   if(playing)return;
-  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),max:S.level};
-  const t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(gain(S.level),t+Math.max(.02,S.fade));
+  const l=lvl(it);
+  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:VOLS[vi(l)],target:TIMES[ti(l)]};
+  const t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(gain(sess.vol),t+Math.max(.02,S.fade));
   playOnce(buf);startNoise();
-  if(S.ramp)startRamp();
+  tick=setInterval(()=>{if((Date.now()-sess.t0)/1000>=sess.target)stop(true,true);else ui()},250);
   ui();
 }
-function stop(rate=true){
+function stop(rate=true,done=false){
   if(!playing)return;
-  playing=false;clearTimeout(loopTimer);clearInterval(rampTimer);rampTimer=null;
-  const t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+.12);
-  const s=src;src=null;if(s){s.onended=null;setTimeout(()=>{try{s.stop()}catch(e){}},160)}
-  stopNoise();ui();
-  const secs=(Date.now()-sess.t0)/1000;
-  if(rate&&secs>=3)askRating(sess,secs);
-}
-function startRamp(){
-  clearInterval(rampTimer);
-  const from=S.level,to=Math.max(S.rampTo,from),t0=Date.now(),ms=S.rampMin*60000;
-  if(to<=from){rampTimer=null;return}
-  rampTimer=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/ms);setLevel(from+(to-from)*k,true);if(k>=1){clearInterval(rampTimer);rampTimer=null;ui()}},250);
-}
-function setLevel(v,fromRamp){
-  v=Math.max(0,Math.min(100,Math.round(v*2)/2));
-  if(!fromRamp&&rampTimer){clearInterval(rampTimer);rampTimer=null}
-  S.level=v;save();
-  if(playing){trigG.gain.setTargetAtTime(gain(v),ctx.currentTime,.05);sess.max=Math.max(sess.max,v)}
+  playing=false;clearTimeout(loopTimer);clearInterval(tick);
+  const f=done?1.5:.12,t=ctx.currentTime;trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+f);
+  const s=src;src=null;if(s){s.onended=null;setTimeout(()=>{try{s.stop()}catch(e){}},f*1000+60)}
+  stopNoise(f);
+  const secs=Math.min(sess.target,(Date.now()-sess.t0)/1000);
   ui();
+  if(rate&&secs>=3)askRating(sess,secs,done);
 }
 
 /* ---------- visning ---------- */
 const items=()=>[...sounds,...SAMPLES.filter(x=>!S.hidden.includes(x.id))];
 const cur=()=>{const a=items();return a.find(x=>x.id===S.cur)||a[0]||null};
+const lvl=it=>it?Math.max(1,Math.min(MAXL,S.lv[it.id]||1)):1;
+function setLv(l){const it=cur();if(!it||playing)return;S.lv[it.id]=Math.max(1,Math.min(MAXL,l));save();render()}
 function ui(){
-  const it=cur();
+  const it=cur(),l=lvl(it),v=vi(l),t=ti(l);
   $('#nowName').textContent=it?it.name:'Ingen lyd valgt';
-  $('#nowMeta').textContent=it?fmt(it.dur)+(it.sample?' · eksempel':''):'Ta opp eller legg til en lyd nedenfor';
-  $('#lvl').value=S.level;$('#lvlOut').textContent=fmtL(S.level);
-  $('#ring').setAttribute('stroke-dashoffset',(C*(1-S.level/100)).toFixed(1));
-  const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Spill av');
+  let meta;
+  if(playing){const el=(Date.now()-sess.t0)/1000;meta=fmt(sess.target-el)+' igjen · volum '+sess.vol;$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.min(1,el/sess.target))).toFixed(1))}
+  else{meta=it?'Trykk på sirkelen for å starte økta'+(it.sample?' · eksempellyd':''):'Ta opp eller legg til en lyd nedenfor';$('#ring').setAttribute('stroke-dashoffset',C)}
+  $('#nowMeta').textContent=meta;
+  const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Start økt');
   $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
   const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
-  p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?(rampTimer?'Øker mot '+S.rampTo:'Spiller'):'Klar';
-  $('#lvlNote').textContent=playing&&sess&&sess.max>S.level?'Høyeste i økta: '+fmtL(sess.max):'';
-  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-checked',String(!!S[b.dataset.k])));
+  p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?'Økt pågår':'Klar';
+  $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
+  $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, 30 sekunder.`:'Dette er toppen av trappen.');
+  const off=playing||!it;
+  $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
+  document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
+  document.querySelectorAll('#lad [data-l]').forEach(b=>{const n=+b.dataset.l;b.className=n===l?'cur':n<l?'done':'';b.disabled=playing;b.setAttribute('aria-pressed',String(n===l))});
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(S[g.dataset.k])===b.dataset.v))));
-  $('#subLoop').hidden=!S.loop;$('#subNoise').hidden=S.noise==='off';$('#subRamp').hidden=!S.ramp;
-  $('#nLvl').value=S.noiseLevel;$('#nOut').textContent=S.noiseLevel;$('#rTo').value=S.rampTo;$('#rOut').textContent=S.rampTo;
+  $('#subNoise').hidden=S.noise==='off';$('#nLvl').value=S.noiseLevel;$('#nOut').textContent=S.noiseLevel;
+}
+function buildLadder(){
+  let h='<span></span>'+TIMES.map(s=>`<span class="ax">${tL(s)}</span>`).join('');
+  for(let v=VOLS.length-1;v>=0;v--)h+=`<span class="ax y">Vol ${VOLS[v]}</span>`+TIMES.map((_,t)=>{const n=lvOf(v,t);return `<button data-l="${n}" aria-label="Nivå ${n}: ${tL(TIMES[t])} på volum ${VOLS[v]}">${n}</button>`}).join('');
+  h+='<span></span><span class="arrow"><span>Kortere</span><span>Lenger tid →</span></span>';
+  $('#lad').innerHTML=h;
 }
 const dots='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 function render(){
@@ -299,33 +322,42 @@ function render(){
   if(!a.length){$('#list').innerHTML='<li class="empty">Ingen lyder ennå. Ta opp eller legg til en lydfil.</li>';ui();return}
   $('#list').innerHTML=a.map(it=>{
     const L=logs.filter(l=>l.soundId===it.id),last=L[L.length-1];
-    const hist=L.slice(-10).map(l=>`<i style="height:${Math.max(8,l.max)}%" title="Nivå ${fmtL(l.max)}"></i>`).join('');
-    const txt=last?`${L.length} ${L.length===1?'økt':'økter'} · sist nivå ${fmtL(last.max)}${last.rating!=null?' · ubehag '+last.rating+'/10':''}`:'Ikke trent ennå';
-    return `<li class="${c&&it.id===c.id?'on':''}"><button class="pick" data-id="${esc(it.id)}"><span class="nm">${esc(it.name)}</span><span class="mt">${fmt(it.dur)}${it.sample?' · eksempel':''}</span><span class="last">${esc(txt)}</span><span class="hist" aria-hidden="true">${hist}</span></button><button class="more" data-id="${esc(it.id)}" aria-label="Valg for ${esc(it.name)}">${dots}</button></li>`;
+    const hist=L.slice(-10).map(l=>{const h=l.level?l.level/MAXL*100:(l.max||0);return `<i style="height:${Math.max(8,h).toFixed(0)}%"></i>`}).join('');
+    const txt=last?`${L.length} ${L.length===1?'økt':'økter'}${last.rating!=null?' · sist ubehag '+last.rating+'/10':''}`:'Ikke trent ennå';
+    return `<li class="${c&&it.id===c.id?'on':''}"><button class="pick" data-id="${esc(it.id)}"><span class="nm">${esc(it.name)}</span><span class="mt">Nivå ${lvl(it)}${it.sample?' · eksempel':''}</span><span class="last">${esc(txt)}</span><span class="hist" aria-hidden="true">${hist}</span></button><button class="more" data-id="${esc(it.id)}" aria-label="Valg for ${esc(it.name)}">${dots}</button></li>`;
   }).join('');
   ui();
 }
+let toastT=null;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4500)}
 
 /* ---------- ark (dialog) ---------- */
 let sheetFn=null;
 function sheet(title,html,fn){$('#shT').textContent=title;$('#shB').innerHTML=html;sheetFn=fn||null;$('#sheet').hidden=false;const f=$('#shB').querySelector('input,button');if(f)f.focus()}
 function closeSheet(){$('#sheet').hidden=true;sheetFn=null;$('#shB').innerHTML=''}
+const okSheet=(t,p)=>sheet(t,`<p>${p}</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-x]'))return closeSheet();if(sheetFn)sheetFn(e)});
 
-function askRating(s,secs){
+function askRating(s,secs,done){
   const chips=Array.from({length:11},(_,i)=>`<button data-r="${i}">${i}</button>`).join('');
-  sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · høyeste nivå ${fmtL(s.max)} · ${fmt(secs)}</p><div class="chips">${chips}</div><p class="sm mut">0 = helt greit, 10 = uutholdelig</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
+  const how=done?`Du fullførte nivå ${s.level}: ${tLong(s.target)} på volum ${s.vol}.`:`Du stoppet etter ${fmt(secs)} av ${fmt(s.target)} på nivå ${s.level}.`;
+  sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · ${how}</p><div class="chips">${chips}</div><p class="sm mut">0–4: ${done?'ett nivå opp':'samme nivå igjen'} · 5–6: samme nivå · 7–10: ett nivå ned</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
     const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
-    const l={soundId:s.id,t:Date.now(),max:s.max,secs:Math.round(secs),rating:b.dataset.r!=null?+b.dataset.r:null,noise:S.noise};
+    const r=b.dataset.r!=null?+b.dataset.r:null;
+    const l={soundId:s.id,t:Date.now(),level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise};
     logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
+    const step=r==null?0:r>=7?-1:(r<=4&&done)?1:0;
+    const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
     closeSheet();render();
+    const nv=VOLS[vi(next)],nt=TIMES[ti(next)];
+    toast((step>0?'Bra! ':step<0?'Vi tar et steg tilbake. ':'')+`Neste gang: nivå ${next}, ${tL(nt)} på volum ${nv}`+(step>0&&vi(next)>vi(s.level)?' (nytt volum)':''));
   });
 }
 function moreSheet(id){
   const it=items().find(x=>x.id===id);if(!it)return;
-  sheet(it.name,`<div class="acts">${it.sample?'':'<button class="btn s" data-a="ren">Gi nytt navn</button>'}<button class="btn s" data-a="del">Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+  sheet(it.name,`<div class="acts">${it.sample?'':'<button class="btn s" data-a="ren">Gi nytt navn</button>'}<button class="btn s" data-a="rst">Start på nivå 1</button><button class="btn s" data-a="del">Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
     const a=e.target.closest('[data-a]');if(!a)return;
-    if(a.dataset.a==='ren')renameSheet(it);else delSheet(it);
+    if(a.dataset.a==='ren')renameSheet(it);else if(a.dataset.a==='rst'){S.lv[it.id]=1;save();closeSheet();render()}else delSheet(it);
   });
 }
 function renameSheet(it){
@@ -342,7 +374,7 @@ function delSheet(it){
     if(it.sample)S.hidden.push(it.id);
     else{sounds=sounds.filter(x=>x.id!==it.id);if(!memOnly)tx('sounds','readwrite',s=>s.delete(it.id)).catch(()=>{})}
     bufs.delete(it.id);if(S.cur===it.id){const n=items()[0];S.cur=n?n.id:''}
-    save();closeSheet();render();
+    save();closeSheet();render();storeInfo();
   });
 }
 function helpSheet(){
@@ -351,58 +383,12 @@ function helpSheet(){
 
 /* ---------- legge til lyder ---------- */
 async function addSound(blob,name){
-  let b;try{b=await decode(blob)}catch(e){sheet('Kunne ikke lese filen',`<p>«${esc(name)}» ser ikke ut til å være en lydfil som kan spilles av her. MP3, M4A og WAV fungerer best.</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);return}
+  let b;try{b=await decode(blob)}catch(e){okSheet('Kunne ikke lese filen',`«${esc(name)}» ser ikke ut til å være en lydfil som kan spilles av her. MP3, M4A og WAV fungerer best.`);return}
   const rec={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,blob,type:blob.type,dur:b.duration,created:Date.now()};
-  bufs.set(rec.id,b);sounds.unshift(rec);
+  bufs.set(rec.id,b);sounds.unshift(rec);S.lv[rec.id]=1;
   if(!playing)S.cur=rec.id;
   save();await put(rec);render();persist();
 }
-
-/* ---------- lokal lagring, sikkerhetskopi ---------- */
-const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
-async function storeInfo(){
-  const n=sounds.length,mb=sounds.reduce((a,s)=>a+((s.blob&&s.blob.size)||0),0)/1048576;
-  let t=`${n} ${n===1?'egen lyd':'egne lyder'} lagret her (${mb.toFixed(1).replace('.',',')} MB).`;
-  try{if(navigator.storage&&navigator.storage.persisted){t+=(await navigator.storage.persisted())?' Nettleseren har lovet å ikke slette dem.':' Nettleseren kan rydde bort data hvis telefonen går tom for plass, så ta gjerne en sikkerhetskopi.'}}catch(e){}
-  if(memOnly)t='Lagring er ikke tilgjengelig her.';
-  $('#stInfo').textContent=t;
-}
-async function persist(){
-  try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
-  storeInfo();
-}
-const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
-const okSheet=(t,p)=>sheet(t,`<p>${p}</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);
-async function exportAll(){
-  if(inFrame)return okSheet('Sikkerhetskopi er ikke tilgjengelig her','Nedlasting er sperret når appen kjører inne i Claude. Åpne appen fra sin egen nettadresse for å ta sikkerhetskopi.');
-  if(!sounds.length&&!logs.length)return okSheet('Ingenting å kopiere','Du har ingen egne lyder eller logg ennå.');
-  const data={app:'lydtrening',v:1,saved:new Date().toISOString(),logs:logs.map(({id,...l})=>l),
-    sounds:await Promise.all(sounds.map(async s=>({id:s.id,name:s.name,type:s.type||s.blob.type,dur:s.dur,created:s.created,data:await b64(s.blob)})))};
-  const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='lydtrening-'+day+'.json';
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
-}
-async function importAll(file){
-  let data;try{data=JSON.parse(await file.text());if(!data||data.app!=='lydtrening')throw 0}catch(e){return okSheet('Kunne ikke lese filen','Dette ser ikke ut som en sikkerhetskopi fra Lydtrening.')}
-  let added=0;
-  for(const s of data.sounds||[]){
-    if(!s||sounds.some(x=>x.id===String(s.id)))continue;
-    const bin=atob(s.data||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    const rec={id:String(s.id),name:String(s.name||'Lyd'),blob:new Blob([u],{type:String(s.type||'')}),type:String(s.type||''),dur:+s.dur||0,created:+s.created||Date.now()};
-    sounds.push(rec);await put(rec);added++;
-  }
-  const have=new Set(logs.map(l=>l.soundId+'|'+l.t));
-  for(const l of data.logs||[]){
-    if(!l||have.has(l.soundId+'|'+l.t))continue;
-    const n={soundId:String(l.soundId),t:+l.t||0,max:+l.max||0,secs:+l.secs||0,rating:l.rating==null?null:+l.rating,noise:String(l.noise||'off')};
-    logs.push(n);if(!memOnly)await tx('logs','readwrite',st=>st.add(n)).catch(()=>{});
-  }
-  logs.sort((a,b)=>a.t-b.t);sounds.sort((x,y)=>y.created-x.created);
-  render();persist();
-  okSheet('Gjenopprettet',`${added} ${added===1?'lyd':'lyder'} lagt til. Lyder du allerede hadde, ble ikke kopiert på nytt.`);
-}
-$('#exp').addEventListener('click',exportAll);
-$('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)});
 $('#file').addEventListener('change',async e=>{
   ac();const fs=[...e.target.files];e.target.value='';
   for(const f of fs)await addSound(f,(f.name||'Lyd').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Lyd');
@@ -433,24 +419,71 @@ async function rec(){
 }
 $('#rec').addEventListener('click',rec);
 
+/* ---------- lokal lagring, sikkerhetskopi ---------- */
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+async function storeInfo(){
+  const n=sounds.length,mb=sounds.reduce((a,s)=>a+((s.blob&&s.blob.size)||0),0)/1048576;
+  let t=`${n} ${n===1?'egen lyd':'egne lyder'} lagret her (${mb.toFixed(1).replace('.',',')} MB).`;
+  try{if(navigator.storage&&navigator.storage.persisted){t+=(await navigator.storage.persisted())?' Nettleseren har lovet å ikke slette dem.':' Nettleseren kan rydde bort data hvis telefonen går tom for plass, så ta gjerne en sikkerhetskopi.'}}catch(e){}
+  if(memOnly)t='Lagring er ikke tilgjengelig her.';
+  $('#stInfo').textContent=t;
+}
+async function persist(){
+  try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
+  storeInfo();
+}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
+async function exportAll(){
+  if(inFrame)return okSheet('Sikkerhetskopi er ikke tilgjengelig her','Nedlasting er sperret når appen kjører inne i Claude. Åpne appen fra sin egen nettadresse for å ta sikkerhetskopi.');
+  if(!sounds.length&&!logs.length)return okSheet('Ingenting å kopiere','Du har ingen egne lyder eller logg ennå.');
+  const data={app:'lydtrening',v:2,saved:new Date().toISOString(),levels:S.lv,logs:logs.map(({id,...l})=>l),
+    sounds:await Promise.all(sounds.map(async s=>({id:s.id,name:s.name,type:s.type||s.blob.type,dur:s.dur,created:s.created,data:await b64(s.blob)})))};
+  const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='lydtrening-'+day+'.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+}
+async function importAll(file){
+  let data;try{data=JSON.parse(await file.text());if(!data||data.app!=='lydtrening')throw 0}catch(e){return okSheet('Kunne ikke lese filen','Dette ser ikke ut som en sikkerhetskopi fra Lydtrening.')}
+  let added=0;
+  for(const s of data.sounds||[]){
+    if(!s||sounds.some(x=>x.id===String(s.id)))continue;
+    const bin=atob(s.data||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const rec={id:String(s.id),name:String(s.name||'Lyd'),blob:new Blob([u],{type:String(s.type||'')}),type:String(s.type||''),dur:+s.dur||0,created:+s.created||Date.now()};
+    sounds.push(rec);await put(rec);added++;
+  }
+  if(data.levels&&typeof data.levels==='object')for(const k of Object.keys(data.levels)){const n=Math.round(+data.levels[k]);if(!(k in S.lv)&&n>=1&&n<=MAXL)S.lv[k]=n}
+  save();
+  const have=new Set(logs.map(l=>l.soundId+'|'+l.t));
+  for(const l of data.logs||[]){
+    if(!l||have.has(l.soundId+'|'+l.t))continue;
+    const n={soundId:String(l.soundId),t:+l.t||0,secs:+l.secs||0,rating:l.rating==null?null:+l.rating,noise:String(l.noise||'off')};
+    if(l.level!=null){n.level=+l.level||1;n.vol=+l.vol||0;n.target=+l.target||0;n.done=!!l.done}else n.max=+l.max||0;
+    logs.push(n);if(!memOnly)await tx('logs','readwrite',st=>st.add(n)).catch(()=>{});
+  }
+  logs.sort((a,b)=>a.t-b.t);sounds.sort((x,y)=>y.created-x.created);
+  render();persist();
+  okSheet('Gjenopprettet',`${added} ${added===1?'lyd':'lyder'} lagt til. Lyder du allerede hadde, ble ikke kopiert på nytt.`);
+}
+$('#exp').addEventListener('click',exportAll);
+$('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)});
+
 /* ---------- kontroller ---------- */
 $('#orb').addEventListener('click',()=>{if(playing)stop();else start()});
-$('#lvl').addEventListener('input',e=>setLevel(+e.target.value));
-$('#dn').addEventListener('click',()=>setLevel(S.level-(S.level<=10?0.5:1)));
-$('#up').addEventListener('click',()=>setLevel(S.level+(S.level<10?0.5:1)));
+$('#lDn').addEventListener('click',()=>setLv(lvl(cur())-1));
+$('#lUp').addEventListener('click',()=>setLv(lvl(cur())+1));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{
+  const l=lvl(cur()),d=+b.dataset.d;
+  setLv(b.dataset.p==='t'?lvOf(vi(l),ti(l)+d):lvOf(vi(l)+d,ti(l)));
+}));
+$('#lad').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLv(+b.dataset.l)});
 $('#nLvl').addEventListener('input',e=>{S.noiseLevel=+e.target.value;save();if(playing&&noiseSrc)noiseG.gain.setTargetAtTime(gain(S.noiseLevel),ctx.currentTime,.05);ui()});
-$('#rTo').addEventListener('input',e=>{S.rampTo=+e.target.value;save();if(playing&&S.ramp)startRamp();ui()});
 document.querySelector('main').addEventListener('click',e=>{
-  const sw=e.target.closest('.sw');
-  if(sw){const k=sw.dataset.k;S[k]=!S[k];save();if(k==='ramp'&&playing){if(S.ramp)startRamp();else{clearInterval(rampTimer);rampTimer=null}}ui();return}
   const sb=e.target.closest('.seg button');
   if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;S[k]=k==='noise'?v:+v;save();
     if(k==='noise'&&playing){stopNoise();startNoise()}
-    if(k==='rampMin'&&playing&&S.ramp)startRamp();
     ui();return}
   const pk=e.target.closest('.pick');
-  if(pk){const id=pk.dataset.id;if(id===S.cur&&!playing){start();return}
-    const was=playing;if(was)stop(false);S.cur=id;save();render();if(was)start();return}
+  if(pk){const id=pk.dataset.id;if(playing)stop(false);S.cur=id;save();render();window.scrollTo({top:0,behavior:'smooth'});return}
   const mo=e.target.closest('.more');if(mo)moreSheet(mo.dataset.id);
 });
 document.addEventListener('keydown',e=>{
@@ -459,7 +492,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- oppstart ---------- */
-render();
+buildLadder();render();
 (async()=>{
   try{const [a,b]=await Promise.all([tx('sounds','readonly',s=>s.getAll()),tx('logs','readonly',s=>s.getAll())]);sounds=(a||[]).sort((x,y)=>y.created-x.created);logs=b||[]}
   catch(e){memOnly=true;$('#store').hidden=false}
