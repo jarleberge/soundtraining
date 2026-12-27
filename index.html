@@ -131,6 +131,22 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <p class="note">På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
 </section>
 
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.seg button{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
+.h4{font-weight:600;margin:16px 0 0}
+</style>
+<section aria-labelledby="hMask">
+  <h3 id="hMask">Maskering</h3>
+  <p class="note" style="margin-top:0">Maskering legger en jevn lyd under øvelyden, så den blir lettere å tåle. Du kan bruke rosa støy, musikk fra Spotify eller begge.</p>
+  <p class="h4">Rosa støy</p>
+  <div class="seg" role="group" aria-label="Rosa støy"><button data-v="0">Av</button><button data-v="30">Svak</button><button data-v="50">Middels</button><button data-v="70">Sterk</button></div>
+  <p class="note">Støyen spiller mens økta går, og du kan endre styrken underveis.</p>
+  <p class="h4">Musikk fra Spotify</p>
+  <p class="note" style="margin-top:4px">Start musikken i Spotify-appen først, og åpne så Lydtrening. Appen ber telefonen om å la musikken fortsette mens øvelyden spiller. Volumknappene på telefonen styrer også musikken, så med telefonen helt opp blir musikken sterk.</p>
+</section>
+
 <section aria-labelledby="hCal">
   <h3 id="hCal">Lydstyrke</h3>
   <p class="note" style="margin-top:0">Skru alltid volumet på telefonen helt opp før en økt. Da høres hvert nivå likt ut hver gang. Har du byttet hodetelefoner eller telefon, eller er det sterkeste nivået for kraftig eller for svakt, kan du justere det her.</p>
@@ -141,7 +157,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <h3 id="hStore">Lagring</h3>
   <p class="note" style="margin-top:0">Alle lyder, nivåer og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
   <p id="stInfo" class="note"></p>
-  <p class="note">Versjon 27.12 kl. 22.55</p>
+  <p class="note">Versjon 27.12 kl. 23.05</p>
   <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file" accept="application/json,.json"></label></div>
   <p class="note">Sikkerhetskopien er én fil med alle egne lyder, nivåer og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
 </section>
@@ -190,7 +206,11 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('lydtrening.v1')||'{}'))}cat
 if(!S.lv||typeof S.lv!=='object')S.lv={};
 if(S.scale===2){const O=[0.5,1,2,3,5,10,20,30];for(const k of Object.keys(S.lv)){const o=(+S.lv[k]||1)-1;S.lv[k]=Math.floor(o/8)*NT+TIMES.indexOf(O[o%8])+1}S.scale=3}
 else if(S.scale!==3){for(const k of Object.keys(S.lv))S.lv[k]=Math.floor(((+S.lv[k]||1)-1)/5)*NT+1;S.scale=3}
-S.noise='off';const GAP=0.5;
+if(!S.mask3){S.noise='off';S.mask3=true}
+if(S.noise!=='pink')S.noise='off';if(![30,50,70].includes(S.noiseLevel))S.noiseLevel=50;
+const GAP=0.5;
+const mixOn=()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}};
+const mixOff=()=>{try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}};
 const save=()=>{try{localStorage.setItem('lydtrening.v1',JSON.stringify(S))}catch(e){}};
 const SAMPLES=[{id:'s-klokke',name:'Klokketikk',dur:6,sample:true},{id:'s-taster',name:'Tastaturklikk',dur:5,sample:true}];
 let sounds=[],logs=[],memOnly=false;
@@ -232,7 +252,7 @@ function calSheet(then){
   });
 }
 function ac(){
-  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
+  if(!ctx){mixOn();const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
     lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;lim.connect(ctx.destination);
     trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(lim);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(lim)}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
@@ -298,7 +318,7 @@ const noiseNorm={};
 async function noiseReady(type){if(!(type in noiseNorm)){try{noiseNorm[type]=normDb(await loudness(noiseBuf(type)))}catch(e){noiseNorm[type]=0}}}
 const nGain=()=>gain(S.noiseLevel)*dbLin(noiseNorm[S.noise]);
 async function startNoise(){
-  if(!playing||S.noise==='off')return;
+  if(!playing||S.noise==='off'||(sess&&sess.preview))return;
   await noiseReady(S.noise);if(!playing||noiseSrc||S.noise==='off')return;
   const t=ctx.currentTime;noiseSrc=ctx.createBufferSource();noiseSrc.buffer=noiseBuf(S.noise);noiseSrc.loop=true;noiseSrc.connect(noiseG);
   noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(nGain(),t+.3);
@@ -357,6 +377,8 @@ function ui(){
   p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?(sess.preview?'Prøve':'Økt pågår'):'Klar';
   $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
   $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er det høyeste nivået.');
+  const mv=S.noise==='off'?0:S.noiseLevel;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===mv)));
   const off=playing||!it;
   $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
   document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
@@ -487,13 +509,13 @@ let recSt=null,recTick=null;
 async function rec(){
   if(recSt){recSt.mr.stop();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return helpSheet();
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return helpSheet()}
+  let stream;mixOff();try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mixOn();return helpSheet()}
   stop(false);
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
   const mr=new MediaRecorder(stream,mt?{mimeType:mt}:{}),chunks=[];
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   mr.onstop=()=>{
-    stream.getTracks().forEach(t=>t.stop());clearInterval(recTick);recSt=null;
+    stream.getTracks().forEach(t=>t.stop());clearInterval(recTick);recSt=null;mixOn();
     $('#rec').className='btn p';$('#recT').textContent='Ta opp';ui();
     const blob=new Blob(chunks,{type:mr.mimeType||mt||'audio/webm'});
     const d=new Date(),def='Opptak '+d.getDate()+'.'+(d.getMonth()+1)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -568,8 +590,8 @@ document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>
 }));
 document.querySelector('main').addEventListener('click',e=>{
   const sb=e.target.closest('.seg button');
-  if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;S[k]=k==='noise'?v:+v;save();
-    if(k==='noise'&&playing){stopNoise();startNoise()}
+  if(sb){const v=+sb.dataset.v;S.noise=v?'pink':'off';if(v)S.noiseLevel=v;save();
+    if(playing){stopNoise();if(v)setTimeout(startNoise,200)}
     ui();return}
   const pk=e.target.closest('.pick');
   if(pk){const id=pk.dataset.id;if(playing)stop(false);S.cur=id;save();render();window.scrollTo({top:0,behavior:'smooth'});return}
