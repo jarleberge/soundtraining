@@ -71,6 +71,7 @@ h1{font-size:20px;font-weight:700}
       <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">10</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
     </div>
     <p class="eq" id="eq">Nivå 1 = 0,5 sekunder på volum 10.</p>
+    <p class="eq" id="ref" style="margin-top:4px"></p>
   </div>
 </header>
 
@@ -103,6 +104,24 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
   <p class="sm mut" style="margin:8px 0 0">Alle lyder måles og jevnes ut til samme opplevde lydstyrke, så volum 50 er omtrent like sterkt for hver lyd, uansett hvor høyt den ble tatt opp. La telefonens eget volum stå likt fra økt til økt.</p>
 </section>
 
+
+<style>
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.rh b{font-weight:600;display:block}.rh small{color:var(--mut);font-size:14px}
+.sub{margin-top:8px;display:grid;gap:10px}
+.stp{display:flex;align-items:center;gap:8px;flex:none}
+.stp b{min-width:66px;text-align:center;white-space:nowrap}
+.stp button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--soft);font-size:20px;line-height:1;padding:0}
+.sub .btn{justify-self:start;min-height:44px;font-size:15px;padding:0 18px}
+</style>
+<section aria-labelledby="hSet">
+  <h3 id="hSet">Grunnvolum</h3>
+  <div class="row">
+    <div class="rh"><div><small>Sett enhetsvolumet helt opp og juster dette til nivåene høres ut som du er vant til. Gjør det på nytt bare hvis du bytter hodetelefoner eller enhet.</small></div><div class="stp"><button data-trim="-1" aria-label="Lavere grunnvolum">−</button><b id="trV"></b><button data-trim="1" aria-label="Høyere grunnvolum">+</button></div></div>
+    <div class="sub"><button id="trP" class="btn s">Spill av 3 s prøve på nåværende nivå</button></div>
+  </div>
+</section>
 
 <style>
 .list{list-style:none;margin:0;padding:0}
@@ -174,7 +193,7 @@ const tL=s=>s<60?num(s)+' s':(s/60)+' min';
 const tLong=s=>s===1?'1 sekund':s<60?num(s)+' sekunder':s===60?'1 minutt':(s/60)+' minutter';
 const fmtS=s=>s<10?num(Math.max(0,s))+' s':fmt(s);
 
-const DEF={gap:1,fade:0.1,noise:'off',noiseLevel:35,cur:'s-klokke',hidden:[],lv:{}};
+const DEF={gap:1,fade:0.1,noise:'off',noiseLevel:35,trim:-24,cur:'s-klokke',hidden:[],lv:{}};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('lydtrening.v1')||'{}'))}catch(e){}
 if(!S.lv||typeof S.lv!=='object')S.lv={};
@@ -195,7 +214,15 @@ const put=rec=>memOnly?Promise.resolve():tx('sounds','readwrite',s=>s.put(rec)).
 /* ---------- lyd ---------- */
 let ctx=null,lim,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,endTimer=null,sess=null;
 const bufs=new Map(),noiseBufs={};
-const gain=v=>v<=0?0:Math.pow(10,(v-100)*0.6/20);
+const gain=v=>v<=0?0:Math.pow(10,((v-100)*0.6+(+S.trim||0))/20);
+const trimTxt=()=>(S.trim<0?'−'+(-S.trim):'0')+' dB';
+let lastDev=0;
+function devCheck(go){
+  if(Date.now()-lastDev<15*60*1000)return go();
+  sheet('Skru enhetsvolumet helt opp',`<p>Trykk volum-opp på telefonen eller PC-en til det ikke går høyere. Det er den eneste innstillingen du treffer helt likt hver gang, og volumtallene i appen gjelder ut fra den.</p><p class="sm mut">Bruk de samme hodetelefonene eller den samme høyttaleren hver gang. Grunnvolum står nå på ${trimTxt()}.</p><div class="acts"><button class="btn p" data-ok>Det er gjort, start</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+    if(!e.target.closest('[data-ok]'))return;lastDev=Date.now();closeSheet();go();
+  });
+}
 function ac(){
   if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
     lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;lim.connect(ctx.destination);
@@ -275,7 +302,7 @@ function playOnce(buf,at){
   src.onended=()=>{if(!playing)return;loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},GAP*1000)};
   src.start(at||0);
 }
-async function start(){
+async function start(preview=false){
   const it=cur();if(!it)return;
   ac();
   let buf;
@@ -283,7 +310,7 @@ async function start(){
   if(S.noise!=='off')await noiseReady(S.noise);
   if(playing)return;
   const l=lvl(it);
-  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:VOLS[vi(l)],target:TIMES[ti(l)]};
+  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:VOLS[vi(l)],target:preview?3:TIMES[ti(l)],preview};
   const T=sess.target,fi=Math.min(.01,T*.1),fo=Math.min(.03,T*.1),t=ctx.currentTime+.02,g=gain(sess.vol)*dbLin(it.norm);
   trigG.gain.cancelScheduledValues(0);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(g,t+fi);
   trigG.gain.setValueAtTime(g,t+T-fo);trigG.gain.linearRampToValueAtTime(0,t+T);
@@ -300,7 +327,7 @@ function stop(rate=true,done=false){
   stopNoise(done?.6:f);
   const secs=done?sess.target:Math.max(0,Math.min(sess.target,(Date.now()-sess.t0)/1000));
   ui();
-  if(rate&&(done||secs>=1))askRating(sess,secs,done);
+  if(rate&&!sess.preview&&(done||secs>=1))askRating(sess,secs,done);
 }
 
 /* ---------- visning ---------- */
@@ -318,7 +345,11 @@ function ui(){
   const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Start økt');
   $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
   const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
-  p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?'Økt pågår':'Klar';
+  p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?(sess.preview?'Prøve':'Økt pågår'):'Klar';
+  $('#trV').textContent=trimTxt();
+  document.querySelectorAll('[data-trim]').forEach(b=>{const n=S.trim+3*(+b.dataset.trim);b.disabled=playing||n<-45||n>0});
+  $('#trP').disabled=playing||!it;
+  $('#ref').textContent='Volumtallene gjelder med enhetsvolumet helt opp og grunnvolum '+trimTxt()+'.';
   $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
   $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er toppen av trappen.');
   const off=playing||!it;
@@ -360,7 +391,7 @@ function askRating(s,secs,done){
   sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · ${how}</p><div class="chips">${chips}</div><p class="sm mut">0–4: ${done?'ett nivå opp':'samme nivå igjen'} · 5–6: samme nivå · 7–10: ett nivå ned</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
     const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
     const r=b.dataset.r!=null?+b.dataset.r:null;
-    const l={soundId:s.id,t:Date.now(),scale:3,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise};
+    const l={soundId:s.id,t:Date.now(),scale:3,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise,trim:S.trim,dev:'max'};
     logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
     const step=r==null?0:r>=7?-1:(r<=4&&done)?1:0;
     const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
@@ -529,7 +560,9 @@ $('#exp').addEventListener('click',exportAll);
 $('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)});
 
 /* ---------- kontroller ---------- */
-$('#orb').addEventListener('click',()=>{if(playing)stop();else start()});
+$('#orb').addEventListener('click',()=>{if(playing)stop();else devCheck(()=>start())});
+document.querySelectorAll('[data-trim]').forEach(b=>b.addEventListener('click',()=>{if(playing)return;S.trim=Math.max(-45,Math.min(0,S.trim+3*(+b.dataset.trim)));save();ui()}));
+$('#trP').addEventListener('click',()=>{if(!playing)devCheck(()=>start(true))});
 $('#lDn').addEventListener('click',()=>setLv(lvl(cur())-1));
 $('#lUp').addEventListener('click',()=>setLv(lvl(cur())+1));
 document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{
@@ -548,7 +581,7 @@ document.querySelector('main').addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('#sheet').hidden)closeSheet();else stop();return}
-  if(e.key===' '&&!e.target.closest('input,button,label')&&$('#sheet').hidden){e.preventDefault();if(playing)stop();else start()}
+  if(e.key===' '&&!e.target.closest('input,button,label')&&$('#sheet').hidden){e.preventDefault();if(playing)stop();else devCheck(()=>start())}
 });
 
 /* ---------- oppstart ---------- */
