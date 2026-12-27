@@ -71,7 +71,6 @@ h1{font-size:20px;font-weight:700}
       <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">10</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
     </div>
     <p class="eq" id="eq">Nivå 1 = 0,5 sekunder på volum 10.</p>
-    <p class="eq" id="ref" style="margin-top:4px"></p>
   </div>
 </header>
 
@@ -110,18 +109,7 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
 .rh b{font-weight:600;display:block}.rh small{color:var(--mut);font-size:14px}
 .sub{margin-top:8px;display:grid;gap:10px}
-.stp{display:flex;align-items:center;gap:8px;flex:none}
-.stp b{min-width:66px;text-align:center;white-space:nowrap}
-.stp button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--soft);font-size:20px;line-height:1;padding:0}
-.sub .btn{justify-self:start;min-height:44px;font-size:15px;padding:0 18px}
 </style>
-<section aria-labelledby="hSet">
-  <h3 id="hSet">Grunnvolum</h3>
-  <div class="row">
-    <div class="rh"><div><small>Sett enhetsvolumet helt opp og juster dette til nivåene høres ut som du er vant til. Gjør det på nytt bare hvis du bytter hodetelefoner eller enhet.</small></div><div class="stp"><button data-trim="-1" aria-label="Lavere grunnvolum">−</button><b id="trV"></b><button data-trim="1" aria-label="Høyere grunnvolum">+</button></div></div>
-    <div class="sub"><button id="trP" class="btn s">Spill av 3 s prøve på nåværende nivå</button></div>
-  </div>
-</section>
 
 <style>
 .list{list-style:none;margin:0;padding:0}
@@ -145,6 +133,12 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <p id="store" class="warn" hidden>Lagring er ikke tilgjengelig her, så lydene forsvinner når du lukker siden.</p>
   <ul id="list" class="list"></ul>
   <p class="note">På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
+</section>
+
+<section aria-labelledby="hCal">
+  <h3 id="hCal">Lydstyrke</h3>
+  <p class="note" style="margin-top:0">Skru alltid volumet på telefonen helt opp før en økt. Da høres hvert nivå likt ut hver gang. Har du byttet hodetelefoner eller telefon, eller er det sterkeste nivået for kraftig eller for svakt, kan du justere det her.</p>
+  <div class="acts"><button id="calBtn" class="btn s">Juster lydstyrken</button></div>
 </section>
 
 <section aria-labelledby="hStore">
@@ -215,12 +209,29 @@ const put=rec=>memOnly?Promise.resolve():tx('sounds','readwrite',s=>s.put(rec)).
 let ctx=null,lim,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,endTimer=null,sess=null;
 const bufs=new Map(),noiseBufs={};
 const gain=v=>v<=0?0:Math.pow(10,((v-100)*0.6+(+S.trim||0))/20);
-const trimTxt=()=>(S.trim<0?'−'+(-S.trim):'0')+' dB';
 let lastDev=0;
 function devCheck(go){
+  if(!S.cal)return calSheet(go);
   if(Date.now()-lastDev<15*60*1000)return go();
-  sheet('Skru enhetsvolumet helt opp',`<p>Trykk volum-opp på telefonen eller PC-en til det ikke går høyere. Det er den eneste innstillingen du treffer helt likt hver gang, og volumtallene i appen gjelder ut fra den.</p><p class="sm mut">Bruk de samme hodetelefonene eller den samme høyttaleren hver gang. Grunnvolum står nå på ${trimTxt()}.</p><div class="acts"><button class="btn p" data-ok>Det er gjort, start</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+  sheet('Volum helt opp?',`<p>Skru volumet på telefonen helt opp, og bruk de samme hodetelefonene som sist. Da er lydstyrken lik hver gang.</p><div class="acts"><button class="btn p" data-ok>Start</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
     if(!e.target.closest('[data-ok]'))return;lastDev=Date.now();closeSheet();go();
+  });
+}
+function calSheet(then){
+  const it=cur();
+  sheet('Still inn lydstyrken',`<ol><li>Skru volumet på telefonen helt opp.</li><li>Trykk «Spill av». Du hører ${it?'«'+esc(it.name)+'»':'lyden'} på det sterkeste nivået i trappen.</li><li>Det skal være kraftig, men ikke vondt. Juster til det passer.</li></ol>
+<div class="acts"><button class="btn p" data-a="play">Spill av</button></div>
+<div class="acts"><button class="btn s" data-a="dn">For sterkt</button><button class="btn s" data-a="up">For svakt</button></div>
+<p class="sm mut" id="calMsg">Du kan trykke så mange ganger du vil.</p>
+<div class="acts"><button class="btn s" data-a="ok">Passer, ferdig</button></div>`,e=>{
+    const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a,m=$('#calMsg');
+    if(k==='play'){stop(false);start(true);m.textContent='Spiller av …'}
+    else if(k==='dn'||k==='up'){
+      const n=Math.max(-45,Math.min(0,S.trim+(k==='up'?3:-3)));
+      m.textContent=n===S.trim?(k==='up'?'Dette er det sterkeste appen kan spille. Sjekk at telefonen står helt opp.':'Dette er det svakeste appen kan spille.'):(k==='up'?'Litt sterkere. Hør igjen.':'Litt svakere. Hør igjen.');
+      S.trim=n;save();stop(false);start(true);
+    }
+    else if(k==='ok'){stop(false);S.cal=true;lastDev=Date.now();save();closeSheet();toast('Lydstyrken er stilt inn');if(then)then()}
   });
 }
 function ac(){
@@ -310,7 +321,7 @@ async function start(preview=false){
   if(S.noise!=='off')await noiseReady(S.noise);
   if(playing)return;
   const l=lvl(it);
-  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:VOLS[vi(l)],target:preview?3:TIMES[ti(l)],preview};
+  playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:preview?100:VOLS[vi(l)],target:preview?3:TIMES[ti(l)],preview};
   const T=sess.target,fi=Math.min(.01,T*.1),fo=Math.min(.03,T*.1),t=ctx.currentTime+.02,g=gain(sess.vol)*dbLin(it.norm);
   trigG.gain.cancelScheduledValues(0);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(g,t+fi);
   trigG.gain.setValueAtTime(g,t+T-fo);trigG.gain.linearRampToValueAtTime(0,t+T);
@@ -346,10 +357,6 @@ function ui(){
   $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
   const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
   p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?(sess.preview?'Prøve':'Økt pågår'):'Klar';
-  $('#trV').textContent=trimTxt();
-  document.querySelectorAll('[data-trim]').forEach(b=>{const n=S.trim+3*(+b.dataset.trim);b.disabled=playing||n<-45||n>0});
-  $('#trP').disabled=playing||!it;
-  $('#ref').textContent='Volumtallene gjelder med enhetsvolumet helt opp og grunnvolum '+trimTxt()+'.';
   $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
   $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er toppen av trappen.');
   const off=playing||!it;
@@ -561,8 +568,7 @@ $('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value
 
 /* ---------- kontroller ---------- */
 $('#orb').addEventListener('click',()=>{if(playing)stop();else devCheck(()=>start())});
-document.querySelectorAll('[data-trim]').forEach(b=>b.addEventListener('click',()=>{if(playing)return;S.trim=Math.max(-45,Math.min(0,S.trim+3*(+b.dataset.trim)));save();ui()}));
-$('#trP').addEventListener('click',()=>{if(!playing)devCheck(()=>start(true))});
+$('#calBtn').addEventListener('click',()=>{if(playing)stop(false);calSheet()});
 $('#lDn').addEventListener('click',()=>setLv(lvl(cur())-1));
 $('#lUp').addEventListener('click',()=>setLv(lvl(cur())+1));
 document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{
