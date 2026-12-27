@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lydtrening</title>
-<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. En treningstrapp viser alle 120 nivåer, fra et halvt sekund til 30 sekunder, som et rutenett, og etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil, og de fleste lyd- og videoformater kan lastes opp.">
+<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. Etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil, og de fleste lyd- og videoformater kan lastes opp.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lydtrening">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,29 +78,21 @@ h1{font-size:20px;font-weight:700}
 section{padding:26px 0 4px}
 h3{font-size:22px;font-weight:700;margin-bottom:6px}
 .lead{margin:0 0 14px;color:var(--mut);font-size:15px}
-.lad{display:grid;grid-template-columns:40px repeat(12,minmax(0,1fr));gap:2px;align-items:center}
-.lad .ax{font-size:11px;color:var(--mut);text-align:center;white-space:nowrap}
-.lad .ax.y{text-align:left;white-space:nowrap}
-.lad button{height:28px;border-radius:5px;border:1px solid var(--line);background:var(--soft);font-size:10px;color:var(--mut);padding:0;overflow:hidden}
-.lad button.done{background:var(--on);border-color:var(--on);color:#fff}
-.lad button.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:11px}
-.lad .arrow{grid-column:2/-1;font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
 .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
 .rules div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
 .rules b{display:block;font-size:16px}
 </style>
 <main class="wrap">
 <section aria-labelledby="hLad">
-  <h3 id="hLad">Treningstrappen</h3>
-  <p class="lead">Hver rad er ett volum. Du går mot høyre ved å høre lenger. Tiden går i små steg fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går du opp ett volum og starter på et halvt sekund igjen. Trykk på en rute for å hoppe dit.</p>
-  <div class="lad" id="lad" aria-label="Alle nivåer"></div>
+  <h3 id="hLad">Slik går det framover</h3>
+  <p class="lead">Først hører du lenger og lenger på samme volum, fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går volumet opp ett trinn og tiden starter på et halvt sekund igjen.</p>
   <div class="rules">
     <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
     <div><b>5–6</b>Krevende: samme nivå igjen</div>
     <div><b>7–10</b>For mye: ett nivå ned</div>
   </div>
   <p class="sm mut" style="margin:8px 0 0">Etter hver økt gir du en score for ubehag, og nivået for neste gang settes ut fra den.</p>
-  <p class="sm mut" style="margin:8px 0 0">Alle lyder måles og jevnes ut til samme opplevde lydstyrke, så volum 50 er omtrent like sterkt for hver lyd, uansett hvor høyt den ble tatt opp. La telefonens eget volum stå likt fra økt til økt.</p>
+  <p class="sm mut" style="margin:8px 0 0">Alle lyder måles og jevnes ut til samme opplevde lydstyrke, så volum 50 er omtrent like sterkt for hver lyd, uansett hvor høyt den ble tatt opp.</p>
 </section>
 
 
@@ -219,7 +211,7 @@ function devCheck(go){
 }
 function calSheet(then){
   const it=cur();
-  sheet('Still inn lydstyrken',`<ol><li>Skru volumet på telefonen helt opp.</li><li>Trykk «Spill av». Du hører ${it?'«'+esc(it.name)+'»':'lyden'} på det sterkeste nivået i trappen.</li><li>Det skal være kraftig, men ikke vondt. Juster til det passer.</li></ol>
+  sheet('Still inn lydstyrken',`<ol><li>Skru volumet på telefonen helt opp.</li><li>Trykk «Spill av». Du hører ${it?'«'+esc(it.name)+'»':'lyden'} på det sterkeste volumet appen trener mot.</li><li>Det skal være kraftig, men ikke vondt. Juster til det passer.</li></ol>
 <div class="acts"><button class="btn p" data-a="play">Spill av</button></div>
 <div class="acts"><button class="btn s" data-a="dn">For sterkt</button><button class="btn s" data-a="up">For svakt</button></div>
 <p class="sm mut" id="calMsg">Du kan trykke så mange ganger du vil.</p>
@@ -358,17 +350,10 @@ function ui(){
   const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
   p.textContent=recSt?'Tar opp '+fmt((Date.now()-recSt.t0)/1000):playing?(sess.preview?'Prøve':'Økt pågår'):'Klar';
   $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
-  $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er toppen av trappen.');
+  $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er det høyeste nivået.');
   const off=playing||!it;
   $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
   document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
-  document.querySelectorAll('#lad [data-l]').forEach(b=>{const n=+b.dataset.l;b.className=n===l?'cur':n<l?'done':'';b.disabled=playing;b.setAttribute('aria-pressed',String(n===l))});
-}
-function buildLadder(){
-  let h='<span class="ax y">sek</span>'+TIMES.map(s=>`<span class="ax">${num(s)}</span>`).join('');
-  for(let v=VOLS.length-1;v>=0;v--)h+=`<span class="ax y">V ${VOLS[v]}</span>`+TIMES.map((_,t)=>{const n=lvOf(v,t);return `<button data-l="${n}" aria-label="Nivå ${n}: ${tL(TIMES[t])} på volum ${VOLS[v]}">${n}</button>`}).join('');
-  h+='<span></span><span class="arrow"><span>Kortere</span><span>Lenger tid →</span></span>';
-  $('#lad').innerHTML=h;
 }
 const dots='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 function render(){
@@ -575,7 +560,6 @@ document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>
   const l=lvl(cur()),d=+b.dataset.d;
   setLv(b.dataset.p==='t'?lvOf(vi(l),ti(l)+d):lvOf(vi(l)+d,ti(l)));
 }));
-$('#lad').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLv(+b.dataset.l)});
 document.querySelector('main').addEventListener('click',e=>{
   const sb=e.target.closest('.seg button');
   if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;S[k]=k==='noise'?v:+v;save();
@@ -591,7 +575,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- oppstart ---------- */
-buildLadder();render();
+render();
 (async()=>{
   try{const [a,b]=await Promise.all([tx('sounds','readonly',s=>s.getAll()),tx('logs','readonly',s=>s.getAll())]);sounds=(a||[]).sort((x,y)=>y.created-x.created);logs=b||[]}
   catch(e){memOnly=true;$('#store').hidden=false}
