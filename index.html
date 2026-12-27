@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lydtrening</title>
-<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. En treningstrapp viser alle 80 nivåer, fra et halvt sekund til 30 sekunder, som et rutenett, og etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil.">
+<meta name="claude:search" content="Lydtrening er en app for å øve på å tåle lyder man ikke liker, trinn for trinn. Hvert nivå er en kombinasjon av volum og varighet: man hører lenger og lenger på lavt volum, og går så opp i volum med kort tid igjen. En treningstrapp viser alle 120 nivåer, fra et halvt sekund til 30 sekunder, som et rutenett, og etter hver økt gir man en ubehagsscore som flytter nivået opp, ned eller lar det stå. Alt lagres lokalt, med sikkerhetskopi til én fil, og de fleste lyd- og videoformater kan lastes opp.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lydtrening">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,12 +78,12 @@ h1{font-size:20px;font-weight:700}
 section{padding:26px 0 4px}
 h3{font-size:22px;font-weight:700;margin-bottom:6px}
 .lead{margin:0 0 14px;color:var(--mut);font-size:15px}
-.lad{display:grid;grid-template-columns:46px repeat(8,minmax(0,1fr));gap:3px;align-items:center}
-.lad .ax{font-size:13px;color:var(--mut);text-align:center}
+.lad{display:grid;grid-template-columns:40px repeat(12,minmax(0,1fr));gap:2px;align-items:center}
+.lad .ax{font-size:11px;color:var(--mut);text-align:center;white-space:nowrap}
 .lad .ax.y{text-align:left;white-space:nowrap}
-.lad button{height:30px;border-radius:6px;border:1px solid var(--line);background:var(--soft);font-size:11px;color:var(--mut);padding:0}
+.lad button{height:28px;border-radius:5px;border:1px solid var(--line);background:var(--soft);font-size:10px;color:var(--mut);padding:0;overflow:hidden}
 .lad button.done{background:var(--on);border-color:var(--on);color:#fff}
-.lad button.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.lad button.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:11px}
 .lad .arrow{grid-column:2/-1;font-size:13px;color:var(--mut);display:flex;justify-content:space-between}
 .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
 .rules div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
@@ -92,7 +92,7 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
 <main class="wrap">
 <section aria-labelledby="hLad">
   <h3 id="hLad">Treningstrappen</h3>
-  <p class="lead">Hver rad er ett volum. Du går mot høyre ved å høre lenger. Tiden går fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går du opp ett volum og starter på et halvt sekund igjen. Trykk på en rute for å hoppe dit.</p>
+  <p class="lead">Hver rad er ett volum. Du går mot høyre ved å høre lenger. Tiden går i små steg fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går du opp ett volum og starter på et halvt sekund igjen. Trykk på en rute for å hoppe dit.</p>
   <div class="lad" id="lad" aria-label="Alle nivåer"></div>
   <div class="rules">
     <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
@@ -100,36 +100,9 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
     <div><b>7–10</b>For mye: ett nivå ned</div>
   </div>
   <p class="sm mut" style="margin:8px 0 0">Etter hver økt gir du en score for ubehag, og nivået for neste gang settes ut fra den.</p>
+  <p class="sm mut" style="margin:8px 0 0">Alle lyder måles og jevnes ut til samme opplevde lydstyrke, så volum 50 er omtrent like sterkt for hver lyd, uansett hvor høyt den ble tatt opp. La telefonens eget volum stå likt fra økt til økt.</p>
 </section>
 
-<style>
-.row{padding:12px 0;border-bottom:1px solid var(--line)}
-.rh{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
-.rh b{font-weight:600;display:block}.rh small{color:var(--mut);font-size:14px}
-.sub{margin-top:8px;display:grid;gap:10px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{min-height:42px;padding:0 15px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
-.seg button[aria-pressed=true]{background:var(--on);color:#fff;border-color:var(--on)}
-.sl{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center}
-.sl output{text-align:right;font-weight:600}
-input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
-</style>
-<section aria-labelledby="hSet">
-  <h3 id="hSet">Avspilling</h3>
-  <div class="row">
-    <div class="rh"><div><b>Pause mellom hver gang</b><small>Er lyden kortere enn økta, gjentas den til tiden er ute</small></div></div>
-    <div class="seg" data-k="gap"><button data-v="0">Ingen</button><button data-v="1">1 s</button><button data-v="3">3 s</button><button data-v="10">10 s</button></div>
-  </div>
-  <div class="row">
-    <div class="rh"><div><b>Myk start</b><small>Lyden glir inn i stedet for å starte brått, aldri over en tredjedel av økta</small></div></div>
-    <div class="seg" data-k="fade"><button data-v="0">Av</button><button data-v="0.1">0,1 s</button><button data-v="0.3">0,3 s</button><button data-v="1">1 s</button></div>
-  </div>
-  <div class="row">
-    <div class="rh"><div><b>Bakgrunnsstøy</b><small>Demper lyden med jevn susing under</small></div></div>
-    <div class="seg" data-k="noise"><button data-v="off">Av</button><button data-v="pink">Rosa støy</button><button data-v="brown">Brun støy</button></div>
-    <div class="sub" id="subNoise"><div class="sl"><input id="nLvl" type="range" min="0" max="100" step="1" aria-label="Styrke på bakgrunnsstøy"><output id="nOut"></output></div></div>
-  </div>
-</section>
 
 <style>
 .list{list-style:none;margin:0;padding:0}
@@ -149,7 +122,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
 </style>
 <section aria-labelledby="hList">
   <h3 id="hList">Mine lyder</h3>
-  <p class="lead">Hver lyd har sitt eget nivå.</p>
+  <p class="lead">Hver lyd har sitt eget nivå. Du kan legge til de fleste lyd- og videofiler, for eksempel MP3, M4A, WAV, FLAC, OGG, Opus, AMR, WMA og video fra kamerarullen. Formater nettleseren ikke spiller selv, gjøres om til MP3.</p>
   <p id="store" class="warn" hidden>Lagring er ikke tilgjengelig her, så lydene forsvinner når du lukker siden.</p>
   <ul id="list" class="list"></ul>
   <p class="note">På iPhone hører du ingenting hvis lydløs-bryteren er på.</p>
@@ -182,7 +155,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
 </style>
 <div class="bar"><div class="in2">
   <button id="rec" class="btn p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg><span id="recT">Ta opp</span></button>
-  <label class="btn s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Legg til lydfil<input id="file" type="file" accept="audio/*" multiple></label>
+  <label class="btn s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Legg til lydfil<input id="file" type="file" accept="audio/*,video/*,.mp3,.m4a,.m4b,.aac,.wav,.aif,.aiff,.caf,.flac,.ogg,.oga,.opus,.weba,.webm,.amr,.awb,.3gp,.3ga,.wma,.ac3,.mp2,.mp4,.mov,.m4v,.mkv,.avi" multiple></label>
 </div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="sheet" class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="shT"><h3 id="shT"></h3><div id="shB"></div></div></div>
@@ -194,7 +167,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- nivåmodell: nivå = varighet × volum ---------- */
-const VOLS=[10,20,30,40,50,60,70,80,90,100],TIMES=[0.5,1,2,3,5,10,20,30],NT=TIMES.length,MAXL=VOLS.length*NT;
+const VOLS=[10,20,30,40,50,60,70,80,90,100],TIMES=[0.5,1,1.5,2,3,4,5,7,10,15,20,30],NT=TIMES.length,MAXL=VOLS.length*NT;
 const vi=l=>Math.floor((l-1)/NT),ti=l=>(l-1)%NT,lvOf=(v,t)=>v*NT+t+1;
 const num=x=>String(Math.round(x*10)/10).replace('.',',');
 const tL=s=>s<60?num(s)+' s':(s/60)+' min';
@@ -205,7 +178,9 @@ const DEF={gap:1,fade:0.1,noise:'off',noiseLevel:35,cur:'s-klokke',hidden:[],lv:
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('lydtrening.v1')||'{}'))}catch(e){}
 if(!S.lv||typeof S.lv!=='object')S.lv={};
-if(S.scale!==2){for(const k of Object.keys(S.lv))S.lv[k]=Math.floor(((+S.lv[k]||1)-1)/5)*TIMES.length+1;S.scale=2}
+if(S.scale===2){const O=[0.5,1,2,3,5,10,20,30];for(const k of Object.keys(S.lv)){const o=(+S.lv[k]||1)-1;S.lv[k]=Math.floor(o/8)*NT+TIMES.indexOf(O[o%8])+1}S.scale=3}
+else if(S.scale!==3){for(const k of Object.keys(S.lv))S.lv[k]=Math.floor(((+S.lv[k]||1)-1)/5)*NT+1;S.scale=3}
+S.noise='off';const GAP=0.5;
 const save=()=>{try{localStorage.setItem('lydtrening.v1',JSON.stringify(S))}catch(e){}};
 const SAMPLES=[{id:'s-klokke',name:'Klokketikk',dur:6,sample:true},{id:'s-taster',name:'Tastaturklikk',dur:5,sample:true}];
 let sounds=[],logs=[],memOnly=false;
@@ -218,15 +193,47 @@ const tx=async(st,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{
 const put=rec=>memOnly?Promise.resolve():tx('sounds','readwrite',s=>s.put(rec)).catch(()=>{});
 
 /* ---------- lyd ---------- */
-let ctx=null,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,endTimer=null,sess=null;
+let ctx=null,lim,trigG,noiseG,src=null,noiseSrc=null,playing=false,loopTimer=null,tick=null,endTimer=null,sess=null;
 const bufs=new Map(),noiseBufs={};
 const gain=v=>v<=0?0:Math.pow(10,(v-100)*0.6/20);
 function ac(){
-  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(ctx.destination);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(ctx.destination)}
+  if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
+    lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;lim.connect(ctx.destination);
+    trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(lim);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(lim)}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
   return ctx;
 }
 function decode(blob){return blob.arrayBuffer().then(ab=>new Promise((res,rej)=>{const p=ac().decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}))}
+/* ---------- lik lydstyrke: måling etter ITU-R BS.1770 (K-veiing, porting) ---------- */
+const TARGET=-26,dbLin=d=>Math.pow(10,(d||0)/20);
+async function loudness(buf){
+  const sr=buf.sampleRate,O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new O(buf.numberOfChannels,buf.length,sr),s=oc.createBufferSource();s.buffer=buf;
+  const hs=oc.createBiquadFilter();hs.type='highshelf';hs.frequency.value=1500;hs.gain.value=4;
+  const hp=oc.createBiquadFilter();hp.type='highpass';hp.frequency.value=38;hp.Q.value=.5;
+  s.connect(hs);hs.connect(hp);hp.connect(oc.destination);s.start(0);
+  const k=await new Promise((res,rej)=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res,rej)});
+  const chs=[...Array(k.numberOfChannels)].map((_,i)=>k.getChannelData(i)),n=k.length,hop=Math.max(1,Math.floor(sr*.1));
+  const seg=[];for(let a=0;a<n;a+=hop){const b=Math.min(n,a+hop);let t=0;for(const d of chs)for(let i=a;i<b;i++)t+=d[i]*d[i];seg.push([t,b-a])}
+  const blocks=[];if(seg.length<4){let t=0,c=0;for(const [x,y] of seg){t+=x;c+=y}blocks.push(t/Math.max(1,c))}
+  else for(let i=0;i+4<=seg.length;i++){let t=0,c=0;for(let j=i;j<i+4;j++){t+=seg[j][0];c+=seg[j][1]}blocks.push(t/c)}
+  const L=z=>-0.691+10*Math.log10(z||1e-12),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  let g=blocks.filter(z=>L(z)>-70);if(!g.length)return null;
+  const rel=L(avg(g))-10;g=g.filter(z=>L(z)>rel);
+  let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const v=d[i]<0?-d[i]:d[i];if(v>peak)peak=v}}
+  return{lufs:L(avg(g)),peak};
+}
+function normDb(m){
+  if(!m)return 0;
+  let d=TARGET-m.lufs;
+  if(m.peak>0)d=Math.min(d,-1-20*Math.log10(m.peak));
+  return Math.max(-30,Math.min(30,d));
+}
+async function ensureNorm(it,b){
+  if(typeof it.norm==='number')return;
+  try{it.norm=normDb(await loudness(b))}catch(e){it.norm=0}
+  if(!it.sample)put(it);
+}
 function synth(id){
   const c=ac(),sr=c.sampleRate,dur=id==='s-klokke'?6:5,n=Math.floor(sr*dur),b=c.createBuffer(1,n,sr),d=b.getChannelData(0);
   const click=(t,amp,f,len)=>{const i0=Math.floor(t*sr),L=Math.floor(len*sr);for(let i=0;i<L&&i0+i<n;i++){const e=Math.exp(-i/(L/5));d[i0+i]+=amp*e*(0.6*Math.sin(2*Math.PI*f*i/sr)+0.4*(Math.random()*2-1))}};
@@ -237,7 +244,7 @@ function synth(id){
 async function getBuf(it){
   if(bufs.has(it.id))return bufs.get(it.id);
   const b=it.sample?synth(it.id):await decode(it.blob);
-  bufs.set(it.id,b);return b;
+  bufs.set(it.id,b);await ensureNorm(it,b);return b;
 }
 function noiseBuf(type){
   if(noiseBufs[type])return noiseBufs[type];
@@ -252,16 +259,20 @@ function noiseBuf(type){
   }
   return noiseBufs[type]=b;
 }
-function startNoise(){
+const noiseNorm={};
+async function noiseReady(type){if(!(type in noiseNorm)){try{noiseNorm[type]=normDb(await loudness(noiseBuf(type)))}catch(e){noiseNorm[type]=0}}}
+const nGain=()=>gain(S.noiseLevel)*dbLin(noiseNorm[S.noise]);
+async function startNoise(){
   if(!playing||S.noise==='off')return;
+  await noiseReady(S.noise);if(!playing||noiseSrc||S.noise==='off')return;
   const t=ctx.currentTime;noiseSrc=ctx.createBufferSource();noiseSrc.buffer=noiseBuf(S.noise);noiseSrc.loop=true;noiseSrc.connect(noiseG);
-  noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(gain(S.noiseLevel),t+.3);
+  noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(0,t);noiseG.gain.linearRampToValueAtTime(nGain(),t+.3);
   noiseSrc.start();
 }
 function stopNoise(f=.15){const n=noiseSrc;noiseSrc=null;if(!n)return;const t=ctx.currentTime;noiseG.gain.cancelScheduledValues(t);noiseG.gain.setValueAtTime(noiseG.gain.value,t);noiseG.gain.linearRampToValueAtTime(0,t+f);setTimeout(()=>{try{n.stop()}catch(e){}},f*1000+60)}
 function playOnce(buf,at){
   src=ctx.createBufferSource();src.buffer=buf;src.connect(trigG);
-  src.onended=()=>{if(!playing)return;loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},S.gap*1000)};
+  src.onended=()=>{if(!playing)return;loopTimer=setTimeout(()=>{if(playing)playOnce(buf)},GAP*1000)};
   src.start(at||0);
 }
 async function start(){
@@ -269,10 +280,11 @@ async function start(){
   ac();
   let buf;
   try{buf=await getBuf(it)}catch(e){okSheet('Kunne ikke spille av','Denne lydfilen kunne ikke leses. Prøv å legge den til på nytt, gjerne som MP3 eller M4A.');return}
+  if(S.noise!=='off')await noiseReady(S.noise);
   if(playing)return;
   const l=lvl(it);
   playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:VOLS[vi(l)],target:TIMES[ti(l)]};
-  const T=sess.target,fi=Math.max(.01,Math.min(S.fade,T*.3)),fo=Math.max(.02,Math.min(1.5,T*.2)),t=ctx.currentTime+.02,g=gain(sess.vol);
+  const T=sess.target,fi=Math.min(.01,T*.1),fo=Math.min(.03,T*.1),t=ctx.currentTime+.02,g=gain(sess.vol)*dbLin(it.norm);
   trigG.gain.cancelScheduledValues(0);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(g,t+fi);
   trigG.gain.setValueAtTime(g,t+T-fo);trigG.gain.linearRampToValueAtTime(0,t+T);
   sess.t0=Date.now()+20;playOnce(buf,t);startNoise();
@@ -301,7 +313,7 @@ function ui(){
   $('#nowName').textContent=it?it.name:'Ingen lyd valgt';
   let meta;
   if(playing){const el=(Date.now()-sess.t0)/1000;meta=fmtS(sess.target-Math.max(0,el))+' igjen · volum '+sess.vol;$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
-  else{meta=it?'Trykk på sirkelen for å starte økta'+(it.sample?' · eksempellyd':''):'Ta opp eller legg til en lyd nedenfor';$('#ring').setAttribute('stroke-dashoffset',C)}
+  else{meta=it?'Trykk på sirkelen for å starte økta'+(it.sample?' · eksempellyd':''):'Ta opp, legg til en fil eller slipp en fil her';$('#ring').setAttribute('stroke-dashoffset',C)}
   $('#nowMeta').textContent=meta;
   const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Start økt');
   $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
@@ -313,12 +325,10 @@ function ui(){
   $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
   document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
   document.querySelectorAll('#lad [data-l]').forEach(b=>{const n=+b.dataset.l;b.className=n===l?'cur':n<l?'done':'';b.disabled=playing;b.setAttribute('aria-pressed',String(n===l))});
-  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(String(S[g.dataset.k])===b.dataset.v))));
-  $('#subNoise').hidden=S.noise==='off';$('#nLvl').value=S.noiseLevel;$('#nOut').textContent=S.noiseLevel;
 }
 function buildLadder(){
   let h='<span class="ax y">sek</span>'+TIMES.map(s=>`<span class="ax">${num(s)}</span>`).join('');
-  for(let v=VOLS.length-1;v>=0;v--)h+=`<span class="ax y">Vol ${VOLS[v]}</span>`+TIMES.map((_,t)=>{const n=lvOf(v,t);return `<button data-l="${n}" aria-label="Nivå ${n}: ${tL(TIMES[t])} på volum ${VOLS[v]}">${n}</button>`}).join('');
+  for(let v=VOLS.length-1;v>=0;v--)h+=`<span class="ax y">V ${VOLS[v]}</span>`+TIMES.map((_,t)=>{const n=lvOf(v,t);return `<button data-l="${n}" aria-label="Nivå ${n}: ${tL(TIMES[t])} på volum ${VOLS[v]}">${n}</button>`}).join('');
   h+='<span></span><span class="arrow"><span>Kortere</span><span>Lenger tid →</span></span>';
   $('#lad').innerHTML=h;
 }
@@ -328,7 +338,7 @@ function render(){
   if(!a.length){$('#list').innerHTML='<li class="empty">Ingen lyder ennå. Ta opp eller legg til en lydfil.</li>';ui();return}
   $('#list').innerHTML=a.map(it=>{
     const L=logs.filter(l=>l.soundId===it.id),last=L[L.length-1];
-    const hist=L.slice(-10).map(l=>{const h=l.scale===2?l.level/MAXL*100:l.level?l.level/50*100:(l.max||0);return `<i style="height:${Math.max(8,h).toFixed(0)}%"></i>`}).join('');
+    const hist=L.slice(-10).map(l=>{const h=l.scale===3?l.level/MAXL*100:l.scale===2?l.level/80*100:l.level?l.level/50*100:(l.max||0);return `<i style="height:${Math.max(8,h).toFixed(0)}%"></i>`}).join('');
     const txt=last?`${L.length} ${L.length===1?'økt':'økter'}${last.rating!=null?' · sist ubehag '+last.rating+'/10':''}`:'Ikke trent ennå';
     return `<li class="${c&&it.id===c.id?'on':''}"><button class="pick" data-id="${esc(it.id)}"><span class="nm">${esc(it.name)}</span><span class="mt">Nivå ${lvl(it)}${it.sample?' · eksempel':''}</span><span class="last">${esc(txt)}</span><span class="hist" aria-hidden="true">${hist}</span></button><button class="more" data-id="${esc(it.id)}" aria-label="Valg for ${esc(it.name)}">${dots}</button></li>`;
   }).join('');
@@ -350,7 +360,7 @@ function askRating(s,secs,done){
   sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · ${how}</p><div class="chips">${chips}</div><p class="sm mut">0–4: ${done?'ett nivå opp':'samme nivå igjen'} · 5–6: samme nivå · 7–10: ett nivå ned</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
     const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
     const r=b.dataset.r!=null?+b.dataset.r:null;
-    const l={soundId:s.id,t:Date.now(),scale:2,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise};
+    const l={soundId:s.id,t:Date.now(),scale:3,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise};
     logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
     const step=r==null?0:r>=7?-1:(r<=4&&done)?1:0;
     const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
@@ -387,18 +397,63 @@ function helpSheet(){
   sheet('Opptak er ikke tilgjengelig her',`<p>Mikrofonen er sperret når appen kjører inne i Claude. Du kan likevel legge til egne lyder:</p><ol><li>Ta opp lyden i Taleopptak (iPhone) eller en annen opptaksapp.</li><li>Trykk Del og velg Arkiver i Filer.</li><li>Trykk «Legg til lydfil» her og velg opptaket.</li></ol><div class="acts"><button class="btn s" data-x>Skjønner</button></div>`);
 }
 
-/* ---------- legge til lyder ---------- */
-async function addSound(blob,name){
-  let b;try{b=await decode(blob)}catch(e){okSheet('Kunne ikke lese filen',`«${esc(name)}» ser ikke ut til å være en lydfil som kan spilles av her. MP3, M4A og WAV fungerer best.`);return}
+/* ---------- legge til lyder (alle formater) ---------- */
+const FF_BASE=window.FF_BASE||'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
+let ffw=null,ffSeq=0;const ffJobs=new Map();
+function ffWorker(){
+  if(ffw)return ffw;
+  const code=`let core=null;const B=${JSON.stringify(FF_BASE)};
+self.onmessage=async e=>{const {id,bytes,ext}=e.data;try{
+if(!core){importScripts(B+'ffmpeg-core.js');core=await self.createFFmpegCore({mainScriptUrlOrBlob:B+'ffmpeg-core.js#'+btoa(JSON.stringify({wasmURL:B+'ffmpeg-core.wasm',workerURL:B+'ffmpeg-core.worker.js'}))})}
+const inp='in'+id+ext,out='out'+id+'.mp3';core.FS.writeFile(inp,new Uint8Array(bytes));
+core.exec('-hide_banner','-i',inp,'-vn','-ac','2','-ar','44100','-c:a','libmp3lame','-b:a','160k',out);const ret=core.ret;core.reset();
+let data=null;try{data=core.FS.readFile(out);core.FS.unlink(out)}catch(_){}try{core.FS.unlink(inp)}catch(_){}
+if(!data||!data.length)throw new Error('ffmpeg '+ret);self.postMessage({id,data},[data.buffer]);
+}catch(err){self.postMessage({id,err:String(err&&err.message||err)})}};`;
+  ffw=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  ffw.onmessage=e=>{const j=ffJobs.get(e.data.id);if(!j)return;ffJobs.delete(e.data.id);if(e.data.err)j.rej(new Error(e.data.err));else j.res(e.data.data)};
+  ffw.onerror=()=>{for(const j of ffJobs.values())j.rej(new Error('Omformeren kunne ikke lastes'));ffJobs.clear();try{ffw.terminate()}catch(_){}ffw=null};
+  return ffw;
+}
+async function ffConvert(blob,fname){
+  const bytes=await blob.arrayBuffer(),m=/\.[a-z0-9]{1,5}$/i.exec(fname||''),ext=m?m[0].toLowerCase():'';
+  return new Promise((res,rej)=>{const id=++ffSeq;ffJobs.set(id,{res,rej});try{ffWorker().postMessage({id,bytes,ext},[bytes])}catch(e){ffJobs.delete(id);rej(e)}});
+}
+async function toPlayable(blob,fname,onConvert){
+  try{const b=await decode(blob);if(b.duration>0.05)return{blob,b}}catch(e){}
+  if(onConvert)onConvert();
+  const nb=new Blob([await ffConvert(blob,fname)],{type:'audio/mpeg'});
+  const b=await decode(nb);if(!(b.duration>0.05))throw new Error('Ingen lyd');
+  return{blob:nb,b};
+}
+async function store(blob,name,b){
   const rec={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,blob,type:blob.type,dur:b.duration,created:Date.now()};
+  try{rec.norm=normDb(await loudness(b))}catch(e){rec.norm=0}
   bufs.set(rec.id,b);sounds.unshift(rec);S.lv[rec.id]=1;
   if(!playing)S.cur=rec.id;
   save();await put(rec);render();persist();
 }
-$('#file').addEventListener('change',async e=>{
-  ac();const fs=[...e.target.files];e.target.value='';
-  for(const f of fs)await addSound(f,(f.name||'Lyd').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Lyd');
-});
+let busyOn=false;
+function busy(name){busyOn=true;sheet('Gjør om lydformatet',`<p>«${esc(name)}» er i et format nettleseren ikke spiller selv, så den gjøres om til MP3.</p><p class="sm mut">Første gang lastes en omformer på rundt 30 MB. Etter det går det raskt.</p>`)}
+function doneSheet(n,fails){
+  if(busyOn&&!$('#sheet').hidden)closeSheet();busyOn=false;
+  if(!fails.length){if(n)toast(n===1?'Lyden er lagt til':n+' lyder er lagt til');return}
+  const why=inFrame?'Inne i Claude kan bare formater som nettleseren spiller selv brukes, for eksempel MP3, M4A og WAV. Åpne appen fra sin egen nettadresse for å gjøre om andre formater automatisk.':'Filen inneholder kanskje ingen lyd, er skadet eller er ikke en lyd- eller videofil.';
+  okSheet(fails.length===1?'Filen kunne ikke leses':'Noen filer kunne ikke leses',`${n?n+(n===1?' lyd':' lyder')+' ble lagt til. ':''}Klarte ikke: ${fails.map(f=>'«'+esc(f)+'»').join(', ')}. ${why}`);
+}
+const cleanName=f=>(f||'Lyd').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'Lyd';
+async function addFiles(files){
+  ac();let n=0;const fails=[];
+  for(const f of files){const name=cleanName(f.name);
+    try{const r=await toPlayable(f,f.name,()=>busy(name));await store(r.blob,name,r.b);n++}catch(e){fails.push(name)}}
+  doneSheet(n,fails);
+}
+async function addSound(blob,name){
+  try{const r=await toPlayable(blob,'',()=>busy(name));await store(r.blob,name,r.b);doneSheet(1,[])}catch(e){doneSheet(0,[name])}
+}
+$('#file').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)});
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{const fs=e.dataTransfer?[...e.dataTransfer.files]:[];if(!fs.length)return;e.preventDefault();addFiles(fs)});
 let recSt=null,recTick=null;
 async function rec(){
   if(recSt){recSt.mr.stop();return}
@@ -482,7 +537,6 @@ document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>
   setLv(b.dataset.p==='t'?lvOf(vi(l),ti(l)+d):lvOf(vi(l)+d,ti(l)));
 }));
 $('#lad').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLv(+b.dataset.l)});
-$('#nLvl').addEventListener('input',e=>{S.noiseLevel=+e.target.value;save();if(playing&&noiseSrc)noiseG.gain.setTargetAtTime(gain(S.noiseLevel),ctx.currentTime,.05);ui()});
 document.querySelector('main').addEventListener('click',e=>{
   const sb=e.target.closest('.seg button');
   if(sb){const k=sb.parentElement.dataset.k,v=sb.dataset.v;S[k]=k==='noise'?v:+v;save();
