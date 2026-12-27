@@ -43,8 +43,8 @@ h1{font-size:20px;font-weight:700}
 .now{flex:1}
 .now h2{font-size:clamp(22px,5.6vw,40px);font-weight:700;overflow-wrap:anywhere;margin-top:4px}
 .now p{margin:8px 0 0;opacity:.85}
-#nowMeta{min-height:48px;font-variant-numeric:tabular-nums}
-#nowMeta.run{font-size:22px;font-weight:700;opacity:1;white-space:nowrap;line-height:1.36}
+.now #count{height:32px;line-height:32px;margin:6px 0 0;font-size:24px;font-weight:700;opacity:1;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.now #nowMeta{height:21px;line-height:21px;margin:2px 0 0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctl{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
 .box{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 10px 12px;text-align:center}
 .box.main{background:rgba(255,255,255,.18)}
@@ -65,7 +65,8 @@ h1{font-size:20px;font-weight:700}
       <div class="now">
         <p class="lbl">Valgt lyd</p>
         <h2 id="nowName">Klokketikk</h2>
-        <p id="nowMeta">Trykk på sirkelen for å starte økta</p>
+        <p id="count" aria-live="off">0,5 s</p>
+        <p id="nowMeta">Trykk på sirkelen for å starte</p>
       </div>
     </div>
     <div class="ctl">
@@ -140,6 +141,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <h3 id="hStore">Lagring</h3>
   <p class="note" style="margin-top:0">Alle lyder, nivåer og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
   <p id="stInfo" class="note"></p>
+  <p class="note">Versjon 27.12 kl. 22.55</p>
   <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file" accept="application/json,.json"></label></div>
   <p class="note">Sikkerhetskopien er én fil med alle egne lyder, nivåer og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
 </section>
@@ -344,10 +346,11 @@ function setLv(l){const it=cur();if(!it||playing)return;S.lv[it.id]=Math.max(1,M
 function ui(){
   const it=cur(),l=lvl(it),v=vi(l),t=ti(l);
   $('#nowName').textContent=it?it.name:'Ingen lyd valgt';
-  let meta;
-  if(playing){const el=(Date.now()-sess.t0)/1000;meta=fmtS(sess.target-Math.max(0,el))+' igjen';$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
-  else{meta=it?'Trykk på sirkelen for å starte økta'+(it.sample?' · eksempellyd':''):'Ta opp, legg til en fil eller slipp en fil her';$('#ring').setAttribute('stroke-dashoffset',C)}
-  $('#nowMeta').textContent=meta;$('#nowMeta').classList.toggle('run',playing);
+  let meta,cnt;
+  if(playing){const el=(Date.now()-sess.t0)/1000;cnt=fmtS(sess.target-Math.max(0,el));meta='igjen · trykk for å stoppe';$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
+  else{cnt=it?tL(TIMES[t]):'';meta=it?'Trykk på sirkelen for å starte':'Ta opp eller legg til en lydfil';$('#ring').setAttribute('stroke-dashoffset',C)}
+  if($('#count').textContent!==cnt)$('#count').textContent=cnt;
+  if($('#nowMeta').textContent!==meta)$('#nowMeta').textContent=meta;
   const o=$('#orb');o.classList.toggle('on',playing);o.setAttribute('aria-label',playing?'Stopp':'Start økt');
   $('#icoP').setAttribute('d',playing?'M6.5 6.5h11v11h-11z':'M8 5.5v13l10.5-6.5z');
   const p=$('#pill');p.classList.toggle('on',playing||!!recSt);
