@@ -65,16 +65,16 @@ h1{font-size:20px;font-weight:700}
       <div class="now">
         <p class="lbl">Valgt lyd</p>
         <h2 id="nowName">Klokketikk</h2>
-        <p id="count" aria-live="off">0,5 s</p>
+        <p id="count" aria-live="off">5 s</p>
         <p id="nowMeta">Trykk på sirkelen for å starte</p>
       </div>
     </div>
     <div class="ctl">
-      <div class="box main"><p class="lbl">Nivå</p><div class="pv"><button class="mini" id="lDn" aria-label="Lavere nivå">−</button><b id="lvN">1</b><button class="mini" id="lUp" aria-label="Høyere nivå">+</button></div></div>
-      <div class="box"><p class="lbl">Varighet</p><div class="pv"><button class="mini" data-p="t" data-d="-1" aria-label="Kortere">−</button><b id="pT">0,5 s</b><button class="mini" data-p="t" data-d="1" aria-label="Lenger">+</button></div></div>
-      <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">10</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
+      <div class="box main"><p class="lbl">Nivå</p><div class="pv"><button class="mini" id="lDn" aria-label="Lavere nivå">−</button><b id="lvN">31</b><button class="mini" id="lUp" aria-label="Høyere nivå">+</button></div></div>
+      <div class="box"><p class="lbl">Varighet</p><div class="pv"><button class="mini" data-p="t" data-d="-1" aria-label="Kortere">−</button><b id="pT">5 s</b><button class="mini" data-p="t" data-d="1" aria-label="Lenger">+</button></div></div>
+      <div class="box"><p class="lbl">Volum</p><div class="pv"><button class="mini" data-p="v" data-d="-1" aria-label="Lavere volum">−</button><b id="pV">30</b><button class="mini" data-p="v" data-d="1" aria-label="Høyere volum">+</button></div></div>
     </div>
-    <p class="eq" id="eq">Nivå 1 = 0,5 sekunder på volum 10.</p>
+    <p class="eq" id="eq">Nivå 31 = 5 sekunder på volum 30.</p>
   </div>
 </header>
 
@@ -89,13 +89,17 @@ h3{font-size:22px;font-weight:700;margin-bottom:6px}
 <main class="wrap">
 <section aria-labelledby="hLad">
   <h3 id="hLad">Slik går det framover</h3>
-  <p class="lead">Først hører du lenger og lenger på samme volum, fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går volumet opp ett trinn og tiden starter på et halvt sekund igjen.</p>
-  <div class="rules">
-    <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
-    <div><b>5–6</b>Krevende: samme nivå igjen</div>
-    <div><b>7–10</b>For mye: ett nivå ned</div>
+  <p class="lead">Nye lyder starter på 5 sekunder og volum 30. Først hører du lenger og lenger på samme volum, fra et halvt sekund til 30 sekunder. Når du klarer 30 sekunder, går volumet opp ett trinn og tiden starter på et halvt sekund igjen.</p>
+  <p class="sm mut" style="margin:8px 0 0">Fullfører du en økt, går du automatisk ett nivå opp. Stopper du før tiden er ute, blir du på samme nivå. Ble det for mye, trykker du − på nivå.</p>
+  <p class="h4">Score for ubehag etter hver økt</p>
+  <div class="seg rate" role="group" aria-label="Score for ubehag"><button data-rate="0">Av</button><button data-rate="1">På</button></div>
+  <div id="rules" hidden>
+    <div class="rules">
+      <div><b>0–4</b>Fullført og greit: ett nivå opp</div>
+      <div><b>5–6</b>Krevende: samme nivå igjen</div>
+      <div><b>7–10</b>For mye: ett nivå ned</div>
+    </div>
   </div>
-  <p class="sm mut" style="margin:8px 0 0">Etter hver økt gir du en score for ubehag, og nivået for neste gang settes ut fra den.</p>
   <p class="sm mut" style="margin:8px 0 0">Alle lyder måles og jevnes ut til samme opplevde lydstyrke, så volum 50 er omtrent like sterkt for hver lyd, uansett hvor høyt den ble tatt opp.</p>
 </section>
 
@@ -157,7 +161,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <h3 id="hStore">Lagring</h3>
   <p class="note" style="margin-top:0">Alle lyder, nivåer og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
   <p id="stInfo" class="note"></p>
-  <p class="note">Versjon 27.12 kl. 23.05</p>
+  <p class="note">Versjon 28.12 kl. 15.25</p>
   <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file" accept="application/json,.json"></label></div>
   <p class="note">Sikkerhetskopien er én fil med alle egne lyder, nivåer og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
 </section>
@@ -208,7 +212,8 @@ if(S.scale===2){const O=[0.5,1,2,3,5,10,20,30];for(const k of Object.keys(S.lv))
 else if(S.scale!==3){for(const k of Object.keys(S.lv))S.lv[k]=Math.floor(((+S.lv[k]||1)-1)/5)*NT+1;S.scale=3}
 if(!S.mask3){S.noise='off';S.mask3=true}
 if(S.noise!=='pink')S.noise='off';if(![30,50,70].includes(S.noiseLevel))S.noiseLevel=50;
-const GAP=0.5;
+const GAP=0.5,START=lvOf(VOLS.indexOf(30),TIMES.indexOf(5));
+if(!S.start31){for(const k of Object.keys(S.lv))if(S.lv[k]<START)S.lv[k]=START;S.start31=true}
 const mixOn=()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}};
 const mixOff=()=>{try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}};
 const save=()=>{try{localStorage.setItem('lydtrening.v1',JSON.stringify(S))}catch(e){}};
@@ -355,13 +360,13 @@ function stop(rate=true,done=false){
   stopNoise(done?.6:f);
   const secs=done?sess.target:Math.max(0,Math.min(sess.target,(Date.now()-sess.t0)/1000));
   ui();
-  if(rate&&!sess.preview&&(done||secs>=1))askRating(sess,secs,done);
+  if(rate&&!sess.preview&&(done||secs>=1)){if(S.rate)askRating(sess,secs,done);else finish(sess,secs,done)}
 }
 
 /* ---------- visning ---------- */
 const items=()=>[...sounds,...SAMPLES.filter(x=>!S.hidden.includes(x.id))];
 const cur=()=>{const a=items();return a.find(x=>x.id===S.cur)||a[0]||null};
-const lvl=it=>it?Math.max(1,Math.min(MAXL,S.lv[it.id]||1)):1;
+const lvl=it=>it?Math.max(1,Math.min(MAXL,S.lv[it.id]||START)):START;
 function setLv(l){const it=cur();if(!it||playing)return;S.lv[it.id]=Math.max(1,Math.min(MAXL,l));save();render()}
 function ui(){
   const it=cur(),l=lvl(it),v=vi(l),t=ti(l);
@@ -378,7 +383,9 @@ function ui(){
   $('#lvN').textContent=l;$('#pT').textContent=tL(TIMES[t]);$('#pV').textContent=VOLS[v];
   $('#eq').textContent=`Nivå ${l} = ${tLong(TIMES[t])} på volum ${VOLS[v]}. `+(t<NT-1?`Neste nivå: lenger tid.`:v<VOLS.length-1?`Neste nivå: høyere volum, ${tLong(TIMES[0])}.`:'Dette er det høyeste nivået.');
   const mv=S.noise==='off'?0:S.noiseLevel;
-  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===mv)));
+  document.querySelectorAll('.seg [data-v]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===mv)));
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.rate==='1')===!!S.rate)));
+  $('#rules').hidden=!S.rate;
   const off=playing||!it;
   $('#lDn').disabled=off||l<=1;$('#lUp').disabled=off||l>=MAXL;
   document.querySelectorAll('[data-p]').forEach(b=>{const d=+b.dataset.d,i=b.dataset.p==='t'?t:v,max=b.dataset.p==='t'?NT-1:VOLS.length-1;b.disabled=off||i+d<0||i+d>max});
@@ -405,26 +412,29 @@ function closeSheet(){$('#sheet').hidden=true;sheetFn=null;$('#shB').innerHTML='
 const okSheet=(t,p)=>sheet(t,`<p>${p}</p><div class="acts"><button class="btn s" data-x>Lukk</button></div>`);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-x]'))return closeSheet();if(sheetFn)sheetFn(e)});
 
+function finish(s,secs,done,r){
+  const rated=r!==undefined,l={soundId:s.id,t:Date.now(),scale:3,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:rated?r:null,noise:S.noise,trim:S.trim,dev:'max'};
+  logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
+  const step=!rated?(done?1:0):r==null?0:r>=7?-1:(r<=4&&done)?1:0;
+  const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
+  render();
+  const nv=VOLS[vi(next)],nt=TIMES[ti(next)];
+  toast((step>0?'Bra! ':step<0?'Vi tar et steg tilbake. ':'')+`Neste gang: nivå ${next}, ${tL(nt)} på volum ${nv}`+(step>0&&vi(next)>vi(s.level)?' (nytt volum)':''));
+}
 function askRating(s,secs,done){
   const chips=Array.from({length:11},(_,i)=>`<button data-r="${i}">${i}</button>`).join('');
   const how=done?`Du fullførte nivå ${s.level}: ${tLong(s.target)} på volum ${s.vol}.`:`Du stoppet etter ${fmtS(secs)} av ${tLong(s.target)} på nivå ${s.level}.`;
   sheet('Hvor ubehagelig var det?',`<p class="mut">${esc(s.name)} · ${how}</p><div class="chips">${chips}</div><p class="sm mut">0–4: ${done?'ett nivå opp':'samme nivå igjen'} · 5–6: samme nivå · 7–10: ett nivå ned</p><div class="acts"><button class="btn s" data-skip>Lagre uten score</button></div>`,e=>{
     const b=e.target.closest('[data-r],[data-skip]');if(!b)return;
     const r=b.dataset.r!=null?+b.dataset.r:null;
-    const l={soundId:s.id,t:Date.now(),scale:3,level:s.level,vol:s.vol,target:s.target,secs:Math.round(secs),done,rating:r,noise:S.noise,trim:S.trim,dev:'max'};
-    logs.push(l);if(!memOnly)tx('logs','readwrite',st=>st.add(l)).catch(()=>{});
-    const step=r==null?0:r>=7?-1:(r<=4&&done)?1:0;
-    const next=Math.max(1,Math.min(MAXL,s.level+step));S.lv[s.id]=next;save();
-    closeSheet();render();
-    const nv=VOLS[vi(next)],nt=TIMES[ti(next)];
-    toast((step>0?'Bra! ':step<0?'Vi tar et steg tilbake. ':'')+`Neste gang: nivå ${next}, ${tL(nt)} på volum ${nv}`+(step>0&&vi(next)>vi(s.level)?' (nytt volum)':''));
+    closeSheet();finish(s,secs,done,r);
   });
 }
 function moreSheet(id){
   const it=items().find(x=>x.id===id);if(!it)return;
-  sheet(it.name,`<div class="acts">${it.sample?'':'<button class="btn s" data-a="ren">Gi nytt navn</button>'}<button class="btn s" data-a="rst">Start på nivå 1</button><button class="btn s" data-a="del">Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
+  sheet(it.name,`<div class="acts">${it.sample?'':'<button class="btn s" data-a="ren">Gi nytt navn</button>'}<button class="btn s" data-a="rst">Start på nytt (5 s, volum 30)</button><button class="btn s" data-a="del">Slett</button><button class="btn s" data-x>Avbryt</button></div>`,e=>{
     const a=e.target.closest('[data-a]');if(!a)return;
-    if(a.dataset.a==='ren')renameSheet(it);else if(a.dataset.a==='rst'){S.lv[it.id]=1;save();closeSheet();render()}else delSheet(it);
+    if(a.dataset.a==='ren')renameSheet(it);else if(a.dataset.a==='rst'){S.lv[it.id]=START;save();closeSheet();render()}else delSheet(it);
   });
 }
 function renameSheet(it){
@@ -480,7 +490,7 @@ async function toPlayable(blob,fname,onConvert){
 async function store(blob,name,b){
   const rec={id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,blob,type:blob.type,dur:b.duration,created:Date.now()};
   try{rec.norm=normDb(await loudness(b))}catch(e){rec.norm=0}
-  bufs.set(rec.id,b);sounds.unshift(rec);S.lv[rec.id]=1;
+  bufs.set(rec.id,b);sounds.unshift(rec);S.lv[rec.id]=START;
   if(!playing)S.cur=rec.id;
   save();await put(rec);render();persist();
 }
@@ -589,6 +599,8 @@ document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>
   setLv(b.dataset.p==='t'?lvOf(vi(l),ti(l)+d):lvOf(vi(l)+d,ti(l)));
 }));
 document.querySelector('main').addEventListener('click',e=>{
+  const rb=e.target.closest('[data-rate]');
+  if(rb){S.rate=rb.dataset.rate==='1';save();ui();return}
   const sb=e.target.closest('.seg button');
   if(sb){const v=+sb.dataset.v;S.noise=v?'pink':'off';if(v)S.noiseLevel=v;save();
     if(playing){stopNoise();if(v)setTimeout(startNoise,200)}
