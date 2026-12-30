@@ -161,7 +161,7 @@ li.on .nm{color:var(--on)}li.on .nm::before{content:"";display:inline-block;widt
   <h3 id="hStore">Lagring</h3>
   <p class="note" style="margin-top:0">Alle lyder, nivåer og all logg lagres lokalt på denne enheten. Ingenting sendes til en server.</p>
   <p id="stInfo" class="note"></p>
-  <p class="note">Versjon 28.12 kl. 15.25</p>
+  <p class="note">Versjon 30.12 kl. 18.50</p>
   <div class="acts"><button id="exp" class="btn s">Ta sikkerhetskopi</button><label class="btn s">Gjenopprett<input id="imp" type="file" accept="application/json,.json"></label></div>
   <p class="note">Sikkerhetskopien er én fil med alle egne lyder, nivåer og loggen. Lagre den i Filer eller iCloud Drive, så kan du hente alt tilbake på samme eller en ny telefon.</p>
 </section>
@@ -259,7 +259,8 @@ function calSheet(then){
 function ac(){
   if(!ctx){mixOn();const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
     lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;lim.connect(ctx.destination);
-    trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(lim);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(lim)}
+    trigG=ctx.createGain();trigG.gain.value=0;trigG.connect(lim);noiseG=ctx.createGain();noiseG.gain.value=0;noiseG.connect(lim);
+    ctx.onstatechange=()=>{if(playing&&ctx.state!=='running')ctx.resume().catch(()=>{})}}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
   return ctx;
 }
@@ -341,15 +342,19 @@ async function start(preview=false){
   let buf;
   try{buf=await getBuf(it)}catch(e){okSheet('Kunne ikke spille av','Denne lydfilen kunne ikke leses. Prøv å legge den til på nytt, gjerne som MP3 eller M4A.');return}
   if(S.noise!=='off')await noiseReady(S.noise);
+  if(ctx.state!=='running'){try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,2000))])}catch(e){}}
   if(playing)return;
+  if(ctx.state!=='running'){okSheet('Lyden kom ikke i gang','Telefonen har satt lyden på pause, for eksempel etter at Bluetooth koblet til eller en annen app tok over lyden. Trykk på sirkelen en gang til. Hjelper ikke det, lukk appen og åpne den på nytt.');return}
   const l=lvl(it);
   playing=true;sess={id:it.id,name:it.name,t0:Date.now(),level:l,vol:preview?100:VOLS[vi(l)],target:preview?3:TIMES[ti(l)],preview};
-  const T=sess.target,fi=Math.min(.01,T*.1),fo=Math.min(.03,T*.1),t=ctx.currentTime+.02,g=gain(sess.vol)*dbLin(it.norm);
+  const T=sess.target,fi=Math.min(.01,T*.1),fo=Math.min(.03,T*.1),t=ctx.currentTime+.1,g=gain(sess.vol)*dbLin(it.norm);
+  sess.a0=t;sess.lat=ctx.outputLatency||ctx.baseLatency||0;
   trigG.gain.cancelScheduledValues(0);trigG.gain.setValueAtTime(0,t);trigG.gain.linearRampToValueAtTime(g,t+fi);
   trigG.gain.setValueAtTime(g,t+T-fo);trigG.gain.linearRampToValueAtTime(0,t+T);
-  sess.t0=Date.now()+20;playOnce(buf,t);startNoise();
-  endTimer=setTimeout(()=>stop(true,true),T*1000+60);
-  tick=setInterval(ui,100);
+  playOnce(buf,t);startNoise();
+  /* tiden styres av lydklokka, ikke veggklokka: starter lyden sent (f.eks. Bluetooth), kuttes den ikke */
+  tick=setInterval(()=>{if(!playing)return;if(ctx.currentTime>=sess.a0+T+.03)stop(true,true);else ui()},50);
+  endTimer=setTimeout(()=>{if(playing)stop(true,ctx.currentTime>=sess.a0+T)},(T+5)*1000);
   ui();
 }
 function stop(rate=true,done=false){
@@ -358,7 +363,7 @@ function stop(rate=true,done=false){
   const f=done?.05:.12,t=ctx.currentTime;if(!done){trigG.gain.cancelScheduledValues(t);trigG.gain.setValueAtTime(trigG.gain.value,t);trigG.gain.linearRampToValueAtTime(0,t+f)}
   const s=src;src=null;if(s){s.onended=null;setTimeout(()=>{try{s.stop()}catch(e){}},f*1000+60)}
   stopNoise(done?.6:f);
-  const secs=done?sess.target:Math.max(0,Math.min(sess.target,(Date.now()-sess.t0)/1000));
+  const secs=done?sess.target:Math.max(0,Math.min(sess.target,ctx.currentTime-sess.a0));
   ui();
   if(rate&&!sess.preview&&(done||secs>=1)){if(S.rate)askRating(sess,secs,done);else finish(sess,secs,done)}
 }
@@ -372,7 +377,7 @@ function ui(){
   const it=cur(),l=lvl(it),v=vi(l),t=ti(l);
   $('#nowName').textContent=it?it.name:'Ingen lyd valgt';
   let meta,cnt;
-  if(playing){const el=(Date.now()-sess.t0)/1000;cnt=fmtS(sess.target-Math.max(0,el));meta='igjen · trykk for å stoppe';$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
+  if(playing){const el=ctx.currentTime-sess.a0-(sess.lat||0);cnt=fmtS(sess.target-Math.max(0,el));meta='igjen · trykk for å stoppe';$('#ring').setAttribute('stroke-dashoffset',(C*(1-Math.max(0,Math.min(1,el/sess.target)))).toFixed(1))}
   else{cnt=it?tL(TIMES[t]):'';meta=it?'Trykk på sirkelen for å starte':'Ta opp eller legg til en lydfil';$('#ring').setAttribute('stroke-dashoffset',C)}
   if($('#count').textContent!==cnt)$('#count').textContent=cnt;
   if($('#nowMeta').textContent!==meta)$('#nowMeta').textContent=meta;
